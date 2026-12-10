@@ -27,7 +27,8 @@ define module http_routing as
     }
 
     pub segment_at(int index) -> PathSegment {
-      return self.segments_value.get(index);
+      val segment = self.segments_value.get(index);
+      return new PathSegment(segment.kind, segment.value);
     }
 
     pub copy() -> PathPattern {
@@ -148,7 +149,7 @@ define module http_routing as
     }
 
     pub pattern() -> PathPattern {
-      return self.pattern_value;
+      return self.pattern_value.copy();
     }
 
     pub target_count() -> int {
@@ -156,7 +157,8 @@ define module http_routing as
     }
 
     pub target_at(int index) -> RouteTarget {
-      return self.targets_value.get(index);
+      val target = self.targets_value.get(index);
+      return new RouteTarget(target.method, target.handler_id, target.pipeline_id, target.contract_id, target.operation_id);
     }
   end
 
@@ -199,7 +201,7 @@ define module http_routing as
     }
 
     pub path() -> RequestPath {
-      return self.path_value;
+      return self.path_value.copy();
     }
   end
 
