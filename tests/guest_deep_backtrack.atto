@@ -11,7 +11,7 @@ pub routine main() -> void {
   val literal_winner = http_routing.path("/a/b/d", arr[
     http_routing.literal("a"), http_routing.literal("b"), http_routing.literal("d")
   ]);
-  val mut builder = http_routing.builder();
+  val builder = http_routing.builder();
   stdio.println(builder.get(borrow! deep_static, 91).is_ok());
   stdio.println(builder.get(borrow! dynamic, 92).is_ok());
   val first = builder.build();

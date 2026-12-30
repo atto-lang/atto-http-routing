@@ -8,14 +8,14 @@ pub routine main() -> void {
     http_routing.param("user")
   ]);
 
-  val mut first = http_routing.builder();
+  val first = http_routing.builder();
   stdio.println(first.get(borrow! profile, 17, 101, 201, "profile.read").is_ok());
   val first_router = first.build();
   val own = first_router.resolve("GET", http_routing.request_path(arr["profiles", "alice"]));
   stdio.println(own.is_match());
   stdio.println(first_router.capture_one(borrow! own, "user").unwrap() eq "alice");
 
-  val mut foreign_handler = http_routing.builder();
+  val foreign_handler = http_routing.builder();
   stdio.println(foreign_handler.get(borrow! profile, 99, 101, 201, "profile.read").is_ok());
   val other_router = foreign_handler.build();
   val other = other_router.resolve("GET", http_routing.request_path(arr["profiles", "alice"]));
@@ -24,7 +24,7 @@ pub routine main() -> void {
   stdio.println(first_router.allow_method_at(borrow! other, 0).is_none());
   stdio.println(other_router.capture_one(borrow! other, "user").unwrap() eq "alice");
 
-  val mut foreign_operation = http_routing.builder();
+  val foreign_operation = http_routing.builder();
   stdio.println(foreign_operation.get(borrow! profile, 17, 101, 201, "profile.write").is_ok());
   val operation_router = foreign_operation.build();
   val other_operation = operation_router.resolve(

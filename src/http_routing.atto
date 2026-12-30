@@ -50,7 +50,7 @@ define pub module http_routing as
     }
 
     pub copy() -> PathPattern {
-      let mut Array<PathSegment> copied = new Array<PathSegment>();
+      val Array<PathSegment> copied = new Array<PathSegment>();
       for (const segment of self.segments_value) {
         copied.add(new PathSegment(segment.kind, segment.value));
       }
@@ -122,7 +122,7 @@ define pub module http_routing as
     // The caller supplies the canonical combined route template. Segment
     // composition preserves the already-decoded capture and literal metadata.
     pub concat(String combined_template, borrow! PathPattern suffix) -> PathPattern {
-      let mut Array<PathSegment> combined = new Array<PathSegment>();
+      val Array<PathSegment> combined = new Array<PathSegment>();
 
       for (const segment of self.segments_value) {
         combined.add(new PathSegment(segment.kind, segment.value));
@@ -140,7 +140,7 @@ define pub module http_routing as
     val Array<String> segments_value;
 
     pub copy() -> RequestPath {
-      val mut Array<String> copied = new Array<String>();
+      val Array<String> copied = new Array<String>();
       for (const segment of self.segments_value) { copied.add(segment); }
       return new RequestPath(copied);
     }
@@ -275,8 +275,8 @@ define pub module http_routing as
   // are registered. RouterBuilder.build() compiles it into a flat immutable
   // structure-of-arrays table used by request dispatch.
   define class BuildNode as
-    pub let mut Array<String> static_names = new Array<String>();
-    pub let mut Array<int> static_children = new Array<int>();
+    pub val mut Array<String> static_names = new Array<String>();
+    pub val mut Array<int> static_children = new Array<int>();
     pub let int param_child = -1;
     pub let String param_name = "";
     pub let int wildcard_child = -1;
@@ -301,7 +301,7 @@ define pub module http_routing as
 
   define class BuildEndpoint as
     val PathPattern pattern_value;
-    let mut Array<RouteTarget> targets_value = new Array<RouteTarget>();
+    val mut Array<RouteTarget> targets_value = new Array<RouteTarget>();
 
     pub template() -> String {
       return self.pattern_value.template();
@@ -326,7 +326,7 @@ define pub module http_routing as
     }
 
     pub freeze() -> Endpoint {
-      let mut Array<RouteTarget> copied = new Array<RouteTarget>();
+      val Array<RouteTarget> copied = new Array<RouteTarget>();
       for (const target of self.targets_value) {
         copied.add(new RouteTarget(
           target.method,
@@ -345,8 +345,8 @@ define pub module http_routing as
   end
 
   define class RouterBuilder as
-    let mut Array<BuildNode> nodes = new Array<BuildNode>();
-    let mut Array<BuildEndpoint> endpoints = new Array<BuildEndpoint>();
+    val mut Array<BuildNode> nodes = new Array<BuildNode>();
+    val mut Array<BuildEndpoint> endpoints = new Array<BuildEndpoint>();
     let bool automatic_head_value = true;
     let bool automatic_options_value = true;
     let int max_segments_value = 128;
@@ -405,7 +405,7 @@ define pub module http_routing as
     // absent: -1 for a conflicting parameter name, -2 for a conflicting
     // wildcard name at the same position.
     advance(mut self)(int node_index, borrow! PathSegment segment) -> int {
-      let mut BuildNode current = self.nodes.get(node_index);
+      val BuildNode current = self.nodes.get(node_index);
       if segment.kind == 0 do
         let int child_index = current.child_for_literal(segment.value);
         if child_index < 0 do
@@ -524,7 +524,7 @@ define pub module http_routing as
         fi
       }
 
-      let mut BuildNode leaf = self.nodes.get(node_index);
+      val BuildNode leaf = self.nodes.get(node_index);
 
       if leaf.endpoint_index < 0 do
         self.endpoints.add(new BuildEndpoint(pattern.copy()));
@@ -536,7 +536,7 @@ define pub module http_routing as
         fi
       fi
 
-      let mut BuildEndpoint endpoint = self.endpoints.get(leaf.endpoint_index);
+      val BuildEndpoint endpoint = self.endpoints.get(leaf.endpoint_index);
 
       if endpoint.find_method(method_value) >= 0 do
         return Err("duplicate method for route");
@@ -607,14 +607,14 @@ define pub module http_routing as
     pub build(mut self)() -> Router {
       self.ensure_root();
 
-      let mut Array<int> node_static_start = new Array<int>();
-      let mut Array<int> node_static_count = new Array<int>();
-      let mut Array<int> node_param_child = new Array<int>();
-      let mut Array<int> node_wildcard_child = new Array<int>();
-      let mut Array<int> node_endpoint = new Array<int>();
-      let mut Array<String> static_literals = new Array<String>();
-      let mut Array<int> static_children = new Array<int>();
-      let mut Array<Endpoint> frozen_endpoints = new Array<Endpoint>();
+      val Array<int> node_static_start = new Array<int>();
+      val Array<int> node_static_count = new Array<int>();
+      val Array<int> node_param_child = new Array<int>();
+      val Array<int> node_wildcard_child = new Array<int>();
+      val Array<int> node_endpoint = new Array<int>();
+      val Array<String> static_literals = new Array<String>();
+      val Array<int> static_children = new Array<int>();
+      val Array<Endpoint> frozen_endpoints = new Array<Endpoint>();
 
       for (const node of self.nodes) {
         node_static_start.add(static_literals.size);
@@ -792,7 +792,7 @@ define pub module http_routing as
         return new Decision(5, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
       fi
 
-      let mut SearchBudget budget = new SearchBudget(self.max_match_steps_value);
+      val SearchBudget budget = new SearchBudget(self.max_match_steps_value);
       val int endpoint_index = self.match_node(0, 0, request_path_value, mut budget);
 
       if endpoint_index == -2 do
@@ -902,7 +902,7 @@ define pub module http_routing as
       // more-specific literal or a different winning route. Re-run the
       // immutable path lookup under this router's search budget and require
       // the same winner; a decision never selects its own endpoint.
-      let mut SearchBudget replay_budget = new SearchBudget(self.max_match_steps_value);
+      val SearchBudget replay_budget = new SearchBudget(self.max_match_steps_value);
       val int winner = self.match_node(
         0, 0, verified_path, mut replay_budget
       );
@@ -1045,7 +1045,7 @@ define pub module http_routing as
   }
 
   pub fnc path(String canonical_template, Array<PathSegment> segments) -> PathPattern {
-    let mut Array<PathSegment> copied = new Array<PathSegment>();
+    val Array<PathSegment> copied = new Array<PathSegment>();
     for (const segment of segments) {
       copied.add(new PathSegment(segment.kind, segment.value));
     }
@@ -1071,7 +1071,7 @@ define pub module http_routing as
   }
 
   pub fnc request_path(Array<String> segments) -> RequestPath {
-    let mut Array<String> copied = new Array<String>();
+    val Array<String> copied = new Array<String>();
     for (const segment of segments) {
       copied.add(segment);
     }

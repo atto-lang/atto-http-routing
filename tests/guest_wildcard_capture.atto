@@ -4,7 +4,7 @@ pub routine main() -> void {
   val route = http_routing.path("/files/{bucket}/*rest", arr[
     http_routing.literal("files"), http_routing.param("bucket"), http_routing.wildcard("rest")
   ]);
-  val mut b = http_routing.builder();
+  val b = http_routing.builder();
   stdio.println(b.get(borrow! route, 91).is_ok());
   val router = b.build();
   val deep = router.resolve("GET", http_routing.request_path(arr["files", "assets", "css", "main.css"]));

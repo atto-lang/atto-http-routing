@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Builder mutations cannot alter already published immutable router snapshots.
 pub routine main() -> void {
-  val mut builder = http_routing.builder();
+  val builder = http_routing.builder();
   val first = http_routing.path("/first", arr[http_routing.literal("first")]);
   val second = http_routing.path("/second", arr[http_routing.literal("second")]);
   stdio.println(builder.get(borrow! first, 10).is_ok());

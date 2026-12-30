@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 pub routine main() -> void {
   val String max_name = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkl";
-  val mut builder = http_routing.builder();
+  val builder = http_routing.builder();
   val accepted = http_routing.path("/bounded/{capture}", arr[
     http_routing.literal("bounded"), http_routing.param(max_name)
   ]);

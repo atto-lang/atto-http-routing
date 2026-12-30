@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Explicit policy toggles must not silently synthesize methods.
 pub routine main() -> void {
-  val mut builder = http_routing.builder();
+  val builder = http_routing.builder();
   builder.set_automatic_head(false);
   builder.set_automatic_options(false);
   val status = http_routing.path("/status", arr[http_routing.literal("status")]);

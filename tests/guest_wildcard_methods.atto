@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 pub routine main() -> void {
   val p = http_routing.path("/multi", arr[http_routing.literal("multi")]);
-  val mut b = http_routing.builder();
+  val b = http_routing.builder();
   stdio.println(b.any(borrow! p, 81).is_ok());
   stdio.println(b.post(borrow! p, 82).is_ok());
   stdio.println(b.route("M-SEARCH", borrow! p, 83).is_ok());

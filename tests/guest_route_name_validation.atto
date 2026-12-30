@@ -3,7 +3,7 @@ import module http_routing from "../src/http_routing";
 // Guest conformance: malformed route captures are rejected transactionally;
 // request-time invalid method tokens must not reach an any("*") handler.
 pub routine main() -> void {
-  val mut builder = http_routing.builder();
+  val builder = http_routing.builder();
   // Caller settings cannot override the absolute worst-case work caps.
   stdio.println(builder.set_limits(129, 4096).is_err());
   stdio.println(builder.set_limits(128, 16385).is_err());

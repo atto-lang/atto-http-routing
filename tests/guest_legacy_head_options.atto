@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Verify HEAD fallback and generated OPTIONS/Allow without dispatching a handler.
 pub routine main() -> void {
-  val mut builder = http_routing.builder();
+  val builder = http_routing.builder();
   val status = http_routing.path("/status", arr[http_routing.literal("status")]);
   stdio.println(builder.get(borrow! status, 101).is_ok());
   val router = builder.build();
