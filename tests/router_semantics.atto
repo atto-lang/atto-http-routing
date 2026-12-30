@@ -246,11 +246,11 @@ pub routine main() -> void {
   val method_router = method_builder.build();
   stdio.println(method_router.resolve(
     "M-SEARCH", http_routing.request_path(Array.of("health"))
-  ).handler_id == 300);
+  ).handler_id eq 300);
   val method_rejected_decision = method_router.resolve(
     "POST", http_routing.request_path(Array.of("health"))
   );
-  stdio.println(method_router.allow_count(borrow! method_rejected_decision) == 2);
+  stdio.println(method_router.allow_count(borrow! method_rejected_decision) eq 2);
 
   // Checked decoded-segment admission: do not double-decode or re-split slashes.
   stdio.println(http_routing.request_path_checked(Array.of("docs", ".")).is_err());
@@ -277,16 +277,16 @@ pub routine main() -> void {
   val strict_router = strict_builder.build();
   stdio.println(strict_router.resolve(
     "GET", http_routing.request_path(Array.of("required", "value"))
-  ).handler_id == 301);
+  ).handler_id eq 301);
   stdio.println(strict_router.resolve(
     "GET", http_routing.request_path(Array.of("required", ""))
-  ).handler_id == 303);
+  ).handler_id eq 303);
   stdio.println(strict_router.resolve(
     "GET", http_routing.request_path(Array.of("required", "", "tail"))
   ).is_not_found());
   stdio.println(strict_router.resolve(
     "GET", http_routing.request_path(Array.of("required", "value", "tail"))
-  ).handler_id == 302);
+  ).handler_id eq 302);
   stdio.println(strict_router.resolve(
     "GET", http_routing.request_path(Array.of("required"))
   ).is_not_found());
@@ -305,10 +305,10 @@ pub routine main() -> void {
   val wildcard_router = wildcard_builder.build();
   stdio.println(wildcard_router.resolve(
     "GET", http_routing.request_path(Array.of("required", ""))
-  ).handler_id == 502);
+  ).handler_id eq 502);
   stdio.println(wildcard_router.resolve(
     "GET", http_routing.request_path(Array.of("required", "value"))
-  ).handler_id == 501);
+  ).handler_id eq 501);
 
   return;
 }

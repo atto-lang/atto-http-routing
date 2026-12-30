@@ -65,7 +65,7 @@ define pub module http_routing as
           return false;
         fi
 
-        if segment.kind == 1 || segment.kind == 2 do
+        if segment.kind eq 1 || segment.kind eq 2 do
           if segment.value eq "" do
             return false;
           fi
@@ -105,12 +105,12 @@ define pub module http_routing as
 
           for (let int earlier = 0; earlier < index; set earlier <- earlier + 1) {
             val PathSegment previous = self.segments_value.get(earlier);
-            if (previous.kind == 1 || previous.kind == 2) && previous.value eq segment.value do
+            if (previous.kind eq 1 || previous.kind eq 2) && previous.value eq segment.value do
               return false;
             fi
           }
 
-          if segment.kind == 2 && index != self.segments_value.size - 1 do
+          if segment.kind eq 2 && index neq self.segments_value.size - 1 do
             return false;
           fi
         fi
@@ -172,7 +172,7 @@ define pub module http_routing as
     }
 
     pub one() -> Option<String> {
-      if self.count_value != 1 do
+      if self.count_value neq 1 do
         return None;
       fi
       return Some(self.path_value.segment_at(self.start_index));
@@ -238,27 +238,27 @@ define pub module http_routing as
     val Shared<RouterGenerationWitness> generation_witness;
 
     pub is_match() -> bool {
-      return self.kind == 0;
+      return self.kind eq 0;
     }
 
     pub is_not_found() -> bool {
-      return self.kind == 1;
+      return self.kind eq 1;
     }
 
     pub is_method_not_allowed() -> bool {
-      return self.kind == 2;
+      return self.kind eq 2;
     }
 
     pub is_automatic_options() -> bool {
-      return self.kind == 3;
+      return self.kind eq 3;
     }
 
     pub is_limit_exceeded() -> bool {
-      return self.kind == 4;
+      return self.kind eq 4;
     }
 
     pub is_invalid_method() -> bool {
-      return self.kind == 5;
+      return self.kind eq 5;
     }
 
     pub path() -> RequestPath {
@@ -354,7 +354,7 @@ define pub module http_routing as
 
 
     ensure_root(mut self)(): void {
-      if self.nodes.size == 0 do
+      if self.nodes.size eq 0 do
         self.nodes.add(new BuildNode());
       fi
       return;
@@ -407,7 +407,7 @@ define pub module http_routing as
     advance(mut self)(int node_index, borrow! PathSegment segment) -> int {
       // Read only the index before growing nodes. A growth may relocate the
       // backing array, so acquire the exclusive element loan after growth.
-      if segment.kind == 0 do
+      if segment.kind eq 0 do
         let int child_index = self.nodes[node_index].child_for_literal(segment.value);
         if child_index < 0 do
           set child_index <- self.new_node();
@@ -416,7 +416,7 @@ define pub module http_routing as
         fi
         return child_index;
       fi
-      if segment.kind == 1 do
+      if segment.kind eq 1 do
         val int previous = self.nodes[node_index].param_child;
         if previous < 0 do
           val int child_index = self.new_node();
@@ -491,9 +491,9 @@ define pub module http_routing as
         if existing_node_index >= 0 do
           val BuildNode existing = self.nodes.get(existing_node_index);
           val PathSegment candidate = pattern.segment_at(segment_index);
-          if candidate.kind == 0 do
+          if candidate.kind eq 0 do
             set existing_node_index <- existing.child_for_literal(candidate.value);
-          elif candidate.kind == 1 do
+          elif candidate.kind eq 1 do
             if existing.param_child >= 0 && existing.param_name neq candidate.value do
               return Err("conflicting parameter name at the same route position");
             fi
@@ -528,10 +528,10 @@ define pub module http_routing as
       for (let int segment_index = 0; segment_index < pattern.size(); set segment_index <- segment_index + 1) {
         val PathSegment segment = pattern.segment_at(segment_index);
         set node_index <- self.advance(node_index, segment);
-        if node_index == -1 do
+        if node_index eq -1 do
           return Err("conflicting parameter name at the same route position");
         fi
-        if node_index == -2 do
+        if node_index eq -2 do
           return Err("conflicting wildcard name at the same route position");
         fi
       }
@@ -703,7 +703,7 @@ define pub module http_routing as
       fi
       set budget.remaining <- budget.remaining - 1;
 
-      if segment_index == request_path_value.size() do
+      if segment_index eq request_path_value.size() do
         val int endpoint_index = self.node_endpoint.get(node_index);
         if endpoint_index >= 0 do
           return endpoint_index;
@@ -727,7 +727,7 @@ define pub module http_routing as
           request_path_value,
           budget
         );
-        if literal_match != -1 do
+        if literal_match neq -1 do
           return literal_match;
         fi
       fi
@@ -742,7 +742,7 @@ define pub module http_routing as
           request_path_value,
           budget
         );
-        if parameter_match != -1 do
+        if parameter_match neq -1 do
           return parameter_match;
         fi
       fi
@@ -806,7 +806,7 @@ define pub module http_routing as
       val SearchBudget budget = new SearchBudget(self.max_match_steps_value);
       val int endpoint_index = self.match_node(0, 0, request_path_value, borrow! budget);
 
-      if endpoint_index == -2 do
+      if endpoint_index eq -2 do
         return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
       fi
 
@@ -876,21 +876,21 @@ define pub module http_routing as
       fi
       for (let int index = 0; index < pattern.size(); set index <- index + 1) {
         val PathSegment segment = pattern.segment_at(index);
-        if segment.kind == 2 do
-          return index == pattern.size() - 1;
+        if segment.kind eq 2 do
+          return index eq pattern.size() - 1;
         fi
         if index >= path_value.size() do
           return false;
         fi
         val String actual = path_value.segment_at(index);
-        if segment.kind == 0 && actual neq segment.value do
+        if segment.kind eq 0 && actual neq segment.value do
           return false;
         fi
-        if segment.kind == 1 && actual eq "" do
+        if segment.kind eq 1 && actual eq "" do
           return false;
         fi
       }
-      return path_value.size() == pattern.size();
+      return path_value.size() eq pattern.size();
     }
 
     decision_endpoint(borrow! Decision decision) -> int {
@@ -917,27 +917,27 @@ define pub module http_routing as
       val int winner = self.match_node(
         0, 0, verified_path, borrow! replay_budget
       );
-      if winner != decision.endpoint_index do
+      if winner neq decision.endpoint_index do
         return -1;
       fi
-      if decision.kind == 0 do
+      if decision.kind eq 0 do
         if decision.target_index < 0 || decision.target_index >= endpoint.target_count() do
           return -1;
         fi
         val RouteTarget target = endpoint.target_at(decision.target_index);
-        if target.handler_id != decision.handler_id
-          || target.pipeline_id != decision.pipeline_id
-          || target.contract_id != decision.contract_id
+        if target.handler_id neq decision.handler_id
+          || target.pipeline_id neq decision.pipeline_id
+          || target.contract_id neq decision.contract_id
           || target.operation_id neq decision.operation_id do
           return -1;
         fi
-      elif decision.kind == 2 || decision.kind == 3 do
+      elif decision.kind eq 2 || decision.kind eq 3 do
         // 405 and automatic-OPTIONS are metadata-only decisions. They must
         // never carry a route target, handler, pipeline or body-suppression
         // flag. Defend against contradictory Decision metadata even when its
         // snapshot witness is valid.
-        if decision.target_index != -1 || decision.handler_id != -1
-          || decision.pipeline_id != -1 || decision.contract_id != -1
+        if decision.target_index neq -1 || decision.handler_id neq -1
+          || decision.pipeline_id neq -1 || decision.contract_id neq -1
           || decision.operation_id neq "" || decision.suppress_body do
           return -1;
         fi
@@ -959,9 +959,9 @@ define pub module http_routing as
       for (let int pattern_index = 0; pattern_index < endpoint.pattern().size(); set pattern_index <- pattern_index + 1) {
         val PathSegment segment = endpoint.pattern().segment_at(pattern_index);
 
-        if segment.kind == 0 do
+        if segment.kind eq 0 do
           set request_index <- request_index + 1;
-        elif segment.kind == 1 do
+        elif segment.kind eq 1 do
           if segment.value eq name do
             return Some(new PathCapture(decision.path(), request_index, 1));
           fi
@@ -1023,14 +1023,14 @@ define pub module http_routing as
       let int synthetic_index = endpoint.target_count();
 
       if self.automatic_head_value && self.has_method(endpoint, "GET") && !self.has_method(endpoint, "HEAD") do
-        if requested_index == synthetic_index do
+        if requested_index eq synthetic_index do
           return Some("HEAD");
         fi
         set synthetic_index <- synthetic_index + 1;
       fi
 
       if self.automatic_options_value && !self.has_method(endpoint, "OPTIONS") do
-        if requested_index == synthetic_index do
+        if requested_index eq synthetic_index do
           return Some("OPTIONS");
         fi
       fi

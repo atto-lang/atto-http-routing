@@ -43,14 +43,14 @@ pub routine main() -> void {
   stdio.println(builder.get(borrow! bad_wildcard, 206).is_err());
 
   // Failed registrations must not mutate the builder or snapshots.
-  stdio.println(builder.build().route_count() == 1);
+  stdio.println(builder.build().route_count() eq 1);
 
   val any_method = http_routing.path("/any", Array.of(http_routing.literal("any")));
   stdio.println(builder.any(borrow! any_method, 99).is_ok());
   val router = builder.build();
   stdio.println(router.resolve(
     "GET", http_routing.request_path(Array.of("any"))
-  ).handler_id == 99);
+  ).handler_id eq 99);
   stdio.println(router.resolve(
     "GET\nInjected", http_routing.request_path(Array.of("any"))
   ).is_invalid_method());
@@ -65,10 +65,10 @@ pub routine main() -> void {
   ).is_invalid_method());
   stdio.println(router.resolve(
     "M-SEARCH", http_routing.request_path(Array.of("any"))
-  ).handler_id == 99);
+  ).handler_id eq 99);
   stdio.println(router.resolve(
     "GET", http_routing.request_path(Array.of("users", "123"))
-  ).handler_id == 101);
+  ).handler_id eq 101);
 
   // The checked constructor is a defensive boundary for already-decoded
   // segments, NOT a percent-decoder or raw HTTP parser.

@@ -19,6 +19,6 @@ pub routine main() -> void {
   stdio.println(builder.get(borrow! too_long, 2).is_err());
   stdio.println(builder.get(borrow! unicode, 3).is_err());
   stdio.println(builder.get(borrow! wildcard, 4).is_err());
-  stdio.println(builder.build().route_count() == 1);
+  stdio.println(builder.build().route_count() eq 1);
   return;
 }

@@ -16,17 +16,17 @@ pub routine main() -> void {
   stdio.println(builder.get(borrow! dynamic, 92).is_ok());
   val first = builder.build();
   val fallback = first.resolve("GET", http_routing.request_path(Array.of("a", "b", "d")));
-  stdio.println(fallback.handler_id == 92);
+  stdio.println(fallback.handler_id eq 92);
   stdio.println(first.capture_one(borrow! fallback, "id").unwrap() eq "b");
-  stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "b", "c"))).handler_id == 91);
-  stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "e", "d"))).handler_id == 92);
+  stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "b", "c"))).handler_id eq 91);
+  stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "e", "d"))).handler_id eq 92);
   stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "", "d"))).is_not_found());
   stdio.println(builder.post(borrow! literal_winner, 93).is_ok());
   val after = builder.build();
   stdio.println(after.resolve("GET", http_routing.request_path(Array.of("a", "b", "d"))).is_method_not_allowed());
-  stdio.println(after.resolve("POST", http_routing.request_path(Array.of("a", "b", "d"))).handler_id == 93);
+  stdio.println(after.resolve("POST", http_routing.request_path(Array.of("a", "b", "d"))).handler_id eq 93);
   stdio.println(after.resolve("DELETE", http_routing.request_path(Array.of("a", "b", "d"))).is_method_not_allowed());
-  stdio.println(after.resolve("GET", http_routing.request_path(Array.of("a", "e", "d"))).handler_id == 92);
-  stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "b", "d"))).handler_id == 92);
+  stdio.println(after.resolve("GET", http_routing.request_path(Array.of("a", "e", "d"))).handler_id eq 92);
+  stdio.println(first.resolve("GET", http_routing.request_path(Array.of("a", "b", "d"))).handler_id eq 92);
   return;
 }

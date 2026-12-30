@@ -32,9 +32,9 @@ pub routine main() -> void {
   stdio.println(b.get(borrow! nonterminal, 94).is_err());
 
   val router = b.build();
-  stdio.println(router.route_count() == 1);
-  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("item","42"))).handler_id == 88);
-  stdio.println(router.resolve("POST", http_routing.request_path(Array.of("item","42"))).handler_id == 90);
+  stdio.println(router.route_count() eq 1);
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("item","42"))).handler_id eq 88);
+  stdio.println(router.resolve("POST", http_routing.request_path(Array.of("item","42"))).handler_id eq 90);
   stdio.println(router.resolve("DELETE", http_routing.request_path(Array.of("item","42"))).is_method_not_allowed());
   return;
 }

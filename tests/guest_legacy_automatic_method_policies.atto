@@ -11,18 +11,18 @@ pub routine main() -> void {
 
   val get = router.resolve("GET", http_routing.request_path(Array.of("status")));
   stdio.println(get.is_match());
-  stdio.println(get.handler_id == 51);
-  stdio.println(get.suppress_body == false);
+  stdio.println(get.handler_id eq 51);
+  stdio.println(get.suppress_body eq false);
 
   val head = router.resolve("HEAD", http_routing.request_path(Array.of("status")));
   stdio.println(head.is_method_not_allowed());
-  stdio.println(router.allow_count(borrow! head) == 1);
+  stdio.println(router.allow_count(borrow! head) eq 1);
   stdio.println(router.allow_method_at(borrow! head, 0).unwrap() eq "GET");
   stdio.println(router.allow_method_at(borrow! head, 1).is_none());
 
   val options = router.resolve("OPTIONS", http_routing.request_path(Array.of("status")));
   stdio.println(options.is_method_not_allowed());
-  stdio.println(router.allow_count(borrow! options) == 1);
+  stdio.println(router.allow_count(borrow! options) eq 1);
 
   builder.set_automatic_head(true);
   builder.set_automatic_options(true);

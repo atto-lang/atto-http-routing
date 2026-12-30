@@ -22,11 +22,11 @@ pub routine main() -> void {
   stdio.println(b.get(borrow! empty_param, 12).is_err());
   stdio.println(b.get(borrow! empty_wildcard, 13).is_err());
   val before = b.build();
-  stdio.println(before.route_count() == 0);
+  stdio.println(before.route_count() eq 0);
   stdio.println(b.get(borrow! a, 14).is_ok());
   val after = b.build();
-  stdio.println(after.route_count() == 1);
-  stdio.println(after.resolve("GET", http_routing.request_path(Array.of("a", "42"))).handler_id == 14);
+  stdio.println(after.route_count() eq 1);
+  stdio.println(after.resolve("GET", http_routing.request_path(Array.of("a", "42"))).handler_id eq 14);
   stdio.println(before.resolve("GET", http_routing.request_path(Array.of("a", "42"))).is_not_found());
   return;
 }

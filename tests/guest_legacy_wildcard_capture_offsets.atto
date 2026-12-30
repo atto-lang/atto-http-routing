@@ -13,14 +13,14 @@ pub routine main() -> void {
   val zero = router.resolve("GET", http_routing.request_path(Array.of("files")));
   stdio.println(zero.is_match());
   val empty_tail = router.capture(borrow! zero, "tail").unwrap();
-  stdio.println(empty_tail.size() == 0);
+  stdio.println(empty_tail.size() eq 0);
   stdio.println(empty_tail.at(0).is_none());
   stdio.println(empty_tail.one().is_none());
 
   val multi = router.resolve("GET", http_routing.request_path(Array.of("files", "a", "b")));
   stdio.println(multi.is_match());
   val tail = router.capture(borrow! multi, "tail").unwrap();
-  stdio.println(tail.size() == 2);
+  stdio.println(tail.size() eq 2);
   stdio.println(tail.at(0).unwrap() eq "a");
   stdio.println(tail.at(1).unwrap() eq "b");
   stdio.println(tail.at(-1).is_none());

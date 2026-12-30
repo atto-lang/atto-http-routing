@@ -18,23 +18,23 @@ pub routine main() -> void {
   val router = builder.build();
 
   val id_match = router.resolve("GET", http_routing.request_path(Array.of("capture", "alpha")));
-  stdio.println(id_match.handler_id == 21);
+  stdio.println(id_match.handler_id eq 21);
   stdio.println(router.capture_one(borrow! id_match, "id").unwrap() eq "alpha");
   val empty_match = router.resolve("GET", http_routing.request_path(Array.of("capture", "")));
-  stdio.println(empty_match.handler_id == 22);
+  stdio.println(empty_match.handler_id eq 22);
   stdio.println(router.capture_one(borrow! empty_match, "id").is_none());
-  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("capture"))).handler_id == 23);
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("capture"))).handler_id eq 23);
   val wildcard_match = router.resolve(
     "GET", http_routing.request_path(Array.of("capture", "", "extra"))
   );
-  stdio.println(wildcard_match.handler_id == 23);
-  stdio.println(router.capture(borrow! wildcard_match, "rest").unwrap().size() == 2);
+  stdio.println(wildcard_match.handler_id eq 23);
+  stdio.println(router.capture(borrow! wildcard_match, "rest").unwrap().size() eq 2);
   stdio.println(router.resolve(
     "GET", http_routing.request_path(Array.of("capture", "alpha", "extra"))
-  ).handler_id == 23);
+  ).handler_id eq 23);
   stdio.println(router.resolve(
     "GET", http_routing.request_path(Array.of("capture", "beta"))
-  ).handler_id == 21);
+  ).handler_id eq 21);
   stdio.println(router.resolve(
     "GET", http_routing.request_path(Array.of("elsewhere"))
   ).is_not_found());
