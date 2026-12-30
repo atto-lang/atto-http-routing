@@ -1,6 +1,6 @@
 import module http_routing from "../src/http_routing";
 
-fnc ok(Result<bool, String> result) -> void {
+routine ok(Result<bool, String> result) -> void {
   stdio.println(result.is_ok());
   return;
 }

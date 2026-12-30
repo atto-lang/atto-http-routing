@@ -3,7 +3,7 @@
 // No HTTP parser, percent decoder, socket, TLS, or actor scheduler is exercised.
 import module http_routing from "../src/http_routing";
 
-fnc expect(bool condition) -> void {
+routine expect(bool condition) -> void {
   stdio.println(condition);
   return;
 }

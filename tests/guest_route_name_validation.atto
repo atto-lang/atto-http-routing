@@ -75,7 +75,7 @@ pub routine main() -> void {
   stdio.println(http_routing.request_path_checked(Array.of("users", "..")).is_err());
   stdio.println(http_routing.request_path_checked(Array.of("users", ".")).is_err());
   let mut Array<String> segments = new Array<String>();
-  for (let int index = 0; index < 129; index = index + 1) {
+  for (let int index = 0; index < 129; set index <- index + 1) {
     segments.add("x");
   }
   stdio.println(http_routing.request_path_checked(segments).is_err());
