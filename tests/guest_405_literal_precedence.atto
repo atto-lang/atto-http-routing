@@ -17,10 +17,10 @@ pub routine main() -> void {
   ).is_method_not_allowed());
   stdio.println(router.resolve(
     "POST", http_routing.request_path(Array.of("api", "admin"))
-  ).handler_id == 102);
+  ).handler_id eq 102);
   stdio.println(router.resolve(
     "GET", http_routing.request_path(Array.of("api", "alice"))
-  ).handler_id == 101);
+  ).handler_id eq 101);
   stdio.println(router.resolve(
     "DELETE", http_routing.request_path(Array.of("api", "admin"))
   ).is_method_not_allowed());
@@ -30,7 +30,7 @@ pub routine main() -> void {
   val auto_head = router.resolve(
     "HEAD", http_routing.request_path(Array.of("api", "alice"))
   );
-  stdio.println(auto_head.handler_id == 101);
+  stdio.println(auto_head.handler_id eq 101);
   stdio.println(auto_head.suppress_body);
   stdio.println(router.resolve(
     "OPTIONS", http_routing.request_path(Array.of("api", "admin"))

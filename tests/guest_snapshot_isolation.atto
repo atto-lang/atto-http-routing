@@ -11,20 +11,20 @@ pub routine main() -> void {
   val snapshot_two = builder.build();
   stdio.println(snapshot_one.resolve(
     "GET", http_routing.request_path(Array.of("items"))
-  ).handler_id == 501);
+  ).handler_id eq 501);
   stdio.println(snapshot_one.resolve(
     "GET", http_routing.request_path(Array.of("later"))
   ).is_not_found());
   stdio.println(snapshot_two.resolve(
     "GET", http_routing.request_path(Array.of("later"))
-  ).handler_id == 502);
+  ).handler_id eq 502);
   stdio.println(snapshot_two.resolve(
     "GET", http_routing.request_path(Array.of("items"))
-  ).handler_id == 501);
+  ).handler_id eq 501);
   stdio.println(builder.get(borrow! first, 999).is_err());
   stdio.println(snapshot_one.resolve(
     "GET", http_routing.request_path(Array.of("items"))
-  ).handler_id == 501);
+  ).handler_id eq 501);
 
   val foreign_builder = http_routing.builder();
   stdio.println(foreign_builder.get(borrow! later, 701).is_ok());
@@ -32,7 +32,7 @@ pub routine main() -> void {
   val foreign_decision = foreign_router.resolve(
     "GET", http_routing.request_path(Array.of("later"))
   );
-  stdio.println(snapshot_one.allow_count(borrow! foreign_decision) == 0);
+  stdio.println(snapshot_one.allow_count(borrow! foreign_decision) eq 0);
   stdio.println(snapshot_one.allow_method_at(borrow! foreign_decision, 0).is_none());
   stdio.println(snapshot_one.capture_one(borrow! foreign_decision, "id").is_none());
   return;

@@ -27,7 +27,7 @@ pub routine main() -> void {
   // A foreign identical router must NOT authorize lookup from first_router's Decision.
   // A foreign snapshot must be rejected even with identical public metadata.
   stdio.println(second_router.capture_one(borrow! decision_from_first, "id").is_none());
-  stdio.println(second_router.allow_count(borrow! decision_from_first) == 0);
+  stdio.println(second_router.allow_count(borrow! decision_from_first) eq 0);
   stdio.println(second_router.allow_method_at(borrow! decision_from_first, 0).is_none());
 
   // A newly-built identical route snapshot must not inherit old grant authority.
@@ -36,18 +36,18 @@ pub routine main() -> void {
   stdio.println(replacement_builder.get(borrow! route, 700).is_ok());
   val replacement_router = replacement_builder.build();
   stdio.println(replacement_router.capture_one(borrow! decision_from_first, "id").is_none());
-  stdio.println(replacement_router.allow_count(borrow! decision_from_first) == 0);
+  stdio.println(replacement_router.allow_count(borrow! decision_from_first) eq 0);
   stdio.println(replacement_router.allow_method_at(borrow! decision_from_first, 0).is_none());
   // Even a second build from the *same* Builder mints a fresh snapshot.
   val rebuilt_from_first = first_builder.build();
   stdio.println(rebuilt_from_first.capture_one(borrow! decision_from_first, "id").is_none());
-  stdio.println(rebuilt_from_first.allow_count(borrow! decision_from_first) == 0);
+  stdio.println(rebuilt_from_first.allow_count(borrow! decision_from_first) eq 0);
   stdio.println(rebuilt_from_first.allow_method_at(borrow! decision_from_first, 0).is_none());
   val decision_from_rebuild = rebuilt_from_first.resolve(
     "GET", http_routing.request_path(Array.of("users", "42"))
   );
   stdio.println(!rebuilt_from_first.capture_one(borrow! decision_from_rebuild, "id").is_none());
   stdio.println(first_router.capture_one(borrow! decision_from_rebuild, "id").is_none());
-  stdio.println(first_router.allow_count(borrow! decision_from_rebuild) == 0);
+  stdio.println(first_router.allow_count(borrow! decision_from_rebuild) eq 0);
   return;
 }

@@ -17,12 +17,12 @@ pub routine main() -> void {
   stdio.println(found.is_match());
   stdio.println(first.capture_one(borrow! found, "id").unwrap() eq "alice");
   stdio.println(second.capture_one(borrow! found, "id").is_none());
-  stdio.println(second.allow_count(borrow! found) == 0);
+  stdio.println(second.allow_count(borrow! found) eq 0);
   stdio.println(second.allow_method_at(borrow! found, 0).is_none());
 
   val denied = first.resolve("POST", http_routing.request_path(Array.of("items", "alice")));
   stdio.println(denied.is_method_not_allowed());
-  stdio.println(first.allow_count(borrow! denied) == 3);
+  stdio.println(first.allow_count(borrow! denied) eq 3);
   val allow_get = first.allow_method_at(borrow! denied, 0);
   if allow_get.is_none() do
     // Invalid Decision metadata must fail the golden, not panic on unwrap.
@@ -45,22 +45,22 @@ pub routine main() -> void {
     stdio.println(allow_options.unwrap() eq "OPTIONS");
   fi
   stdio.println(second.capture_one(borrow! denied, "id").is_none());
-  stdio.println(second.allow_count(borrow! denied) == 0);
+  stdio.println(second.allow_count(borrow! denied) eq 0);
   stdio.println(second.allow_method_at(borrow! denied, 0).is_none());
 
   val options = first.resolve("OPTIONS", http_routing.request_path(Array.of("items", "alice")));
   stdio.println(options.is_automatic_options());
-  stdio.println(first.allow_count(borrow! options) == 3);
+  stdio.println(first.allow_count(borrow! options) eq 3);
   stdio.println(first.allow_method_at(borrow! options, 0).unwrap() eq "GET");
   stdio.println(second.capture_one(borrow! options, "id").is_none());
-  stdio.println(second.allow_count(borrow! options) == 0);
+  stdio.println(second.allow_count(borrow! options) eq 0);
   stdio.println(second.allow_method_at(borrow! options, 0).is_none());
 
   val rebuilt = first_builder.build();
-  stdio.println(rebuilt.allow_count(borrow! denied) == 0);
+  stdio.println(rebuilt.allow_count(borrow! denied) eq 0);
   stdio.println(rebuilt.allow_method_at(borrow! options, 0).is_none());
   stdio.println(rebuilt.capture_one(borrow! found, "id").is_none());
-  stdio.println(first.allow_count(borrow! denied) == 3);
-  stdio.println(first.allow_count(borrow! options) == 3);
+  stdio.println(first.allow_count(borrow! denied) eq 3);
+  stdio.println(first.allow_count(borrow! options) eq 3);
   return;
 }

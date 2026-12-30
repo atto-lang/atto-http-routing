@@ -44,34 +44,34 @@ pub routine main() -> void {
 
   val older = forward.build();
   val other_order = reverse.build();
-  expect(older.route_count() == 5 && other_order.route_count() == 5);
+  expect(older.route_count() eq 5 && other_order.route_count() eq 5);
 
   // R02: static > parameter > wildcard, backtracking, zero/multi-tail.
-  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "fixed"))).handler_id == 101);
-  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "fixed"))).handler_id == 101);
-  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "x"))).handler_id == 102);
-  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "x"))).handler_id == 102);
-  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "x", "y"))).handler_id == 103);
-  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "x", "y"))).handler_id == 103);
-  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "details"))).handler_id == 104);
-  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "details"))).handler_id == 104);
+  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "fixed"))).handler_id eq 101);
+  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "fixed"))).handler_id eq 101);
+  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "x"))).handler_id eq 102);
+  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "x"))).handler_id eq 102);
+  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "x", "y"))).handler_id eq 103);
+  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "x", "y"))).handler_id eq 103);
+  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "details"))).handler_id eq 104);
+  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "details"))).handler_id eq 104);
   val backtrack_a = older.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "edit")));
   val backtrack_b = other_order.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "edit")));
-  expect(backtrack_a.handler_id == 105 && backtrack_b.handler_id == 105);
+  expect(backtrack_a.handler_id eq 105 && backtrack_b.handler_id eq 105);
   expect(older.capture_one(borrow! backtrack_a, "id").unwrap() eq "fixed");
   expect(other_order.capture_one(borrow! backtrack_b, "id").unwrap() eq "fixed");
   val empty_tail = older.resolve("GET", http_routing.request_path(Array.of("a")));
-  expect(empty_tail.handler_id == 103);
-  expect(older.capture(borrow! empty_tail, "tail").unwrap().size() == 0);
+  expect(empty_tail.handler_id eq 103);
+  expect(older.capture(borrow! empty_tail, "tail").unwrap().size() eq 0);
 
   // R03: method dispatch is path-first; HEAD/OPTIONS are policy, not transport.
   val method_denied = older.resolve("POST", http_routing.request_path(Array.of("a", "fixed")));
   expect(method_denied.is_method_not_allowed());
-  expect(older.allow_count(borrow! method_denied) == 3);
+  expect(older.allow_count(borrow! method_denied) eq 3);
   expect(other_order.resolve("POST", http_routing.request_path(Array.of("a", "fixed"))).is_method_not_allowed());
-  expect(older.resolve("POST", http_routing.request_path(Array.of("a", "x"))).handler_id == 106);
+  expect(older.resolve("POST", http_routing.request_path(Array.of("a", "x"))).handler_id eq 106);
   val head = older.resolve("HEAD", http_routing.request_path(Array.of("a", "fixed")));
-  expect(head.handler_id == 101 && head.suppress_body);
+  expect(head.handler_id eq 101 && head.suppress_body);
   expect(older.resolve("OPTIONS", http_routing.request_path(Array.of("a", "fixed"))).is_automatic_options());
   expect(older.resolve("GET", http_routing.request_path(Array.of("absent"))).is_not_found());
 
@@ -84,11 +84,11 @@ pub routine main() -> void {
   val explicit_head = explicit_router.resolve(
     "HEAD", http_routing.request_path(Array.of("a", "fixed"))
   );
-  expect(explicit_head.handler_id == 402 && explicit_head.suppress_body);
+  expect(explicit_head.handler_id eq 402 && explicit_head.suppress_body);
   val explicit_options = explicit_router.resolve(
     "OPTIONS", http_routing.request_path(Array.of("a", "fixed"))
   );
-  expect(explicit_options.handler_id == 403 && !explicit_options.is_automatic_options());
+  expect(explicit_options.handler_id eq 403 && !explicit_options.is_automatic_options());
 
   // Bounded search exhaustion and path length are distinct from not-found.
   val bounded_builder = http_routing.builder();
@@ -104,10 +104,10 @@ pub routine main() -> void {
 
   // R04: trailing and repeated separators remain distinct decoded segments.
   val trailing = older.resolve("GET", http_routing.request_path(Array.of("a", "fixed", "")));
-  expect(trailing.handler_id == 103);
-  expect(older.capture(borrow! trailing, "tail").unwrap().size() == 2);
+  expect(trailing.handler_id eq 103);
+  expect(older.capture(borrow! trailing, "tail").unwrap().size() eq 2);
   val repeated = older.resolve("GET", http_routing.request_path(Array.of("a", "", "x")));
-  expect(repeated.handler_id == 103);
+  expect(repeated.handler_id eq 103);
   expect(older.capture(borrow! repeated, "tail").unwrap().at(0).unwrap() eq "");
 
   // R05: rejected registrations never change the already built snapshot.
@@ -124,7 +124,7 @@ pub routine main() -> void {
     http_routing.literal("b"), http_routing.param("id"), http_routing.param("id")
   ));
   expect(forward.get(borrow! repeated_capture, 902).is_err());
-  expect(older.route_count() == 5);
+  expect(older.route_count() eq 5);
 
   // A different textual template for the same trie shape and method
   // duplicates must fail before altering the registered endpoint.
@@ -139,10 +139,10 @@ pub routine main() -> void {
   // All rejected registrations leave the mutable builder's compiled
   // routing behavior unchanged as well as the previously frozen snapshot.
   val after_rejections = forward.build();
-  expect(after_rejections.route_count() == 5);
+  expect(after_rejections.route_count() eq 5);
   expect(after_rejections.resolve(
     "GET", http_routing.request_path(Array.of("a", "fixed"))
-  ).handler_id == 101);
+  ).handler_id eq 101);
 
   // R06: detach snapshot from later route/policy changes; retain captures.
   // Decision owns a request-path copy and remains usable across rebuilds.
@@ -156,8 +156,8 @@ pub routine main() -> void {
   val newer = forward.build();
   expect(older.resolve("GET", http_routing.request_path(Array.of("later"))).is_not_found());
   expect(other_order.resolve("GET", http_routing.request_path(Array.of("later"))).is_not_found());
-  expect(newer.resolve("GET", http_routing.request_path(Array.of("later"))).handler_id == 120);
-  expect(older.resolve("HEAD", http_routing.request_path(Array.of("a", "fixed"))).handler_id == 101);
+  expect(newer.resolve("GET", http_routing.request_path(Array.of("later"))).handler_id eq 120);
+  expect(older.resolve("HEAD", http_routing.request_path(Array.of("a", "fixed"))).handler_id eq 101);
   expect(newer.resolve("HEAD", http_routing.request_path(Array.of("a", "fixed"))).is_method_not_allowed());
   expect(older.resolve("OPTIONS", http_routing.request_path(Array.of("a", "fixed"))).is_automatic_options());
   expect(newer.resolve("OPTIONS", http_routing.request_path(Array.of("a", "fixed"))).is_method_not_allowed());
@@ -181,19 +181,19 @@ pub routine main() -> void {
   expect(escaped.get(borrow! percent_segment, 302).is_ok());
   expect(escaped.get(borrow! escaped_param, 303).is_ok());
   val escaped_router = escaped.build();
-  expect(escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "/"))).handler_id == 301);
-  expect(escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "%2F"))).handler_id == 302);
+  expect(escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "/"))).handler_id eq 301);
+  expect(escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "%2F"))).handler_id eq 302);
   val encoded_twice = escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "%252F")));
-  expect(encoded_twice.handler_id == 303);
+  expect(encoded_twice.handler_id eq 303);
   expect(escaped_router.capture_one(borrow! encoded_twice, "value").unwrap() eq "%252F");
   val percent_literal = escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "%GG")));
-  expect(percent_literal.handler_id == 303);
+  expect(percent_literal.handler_id eq 303);
   expect(escaped_router.capture_one(borrow! percent_literal, "value").unwrap() eq "%GG");
 
   // R08: unchecked request_path seam witness; request_path_checked rejects dot segments.\n  // The legacy request_path constructor still accepts ".." as
   // opaque decoded data; the adapter/application must validate request targets.
   val traversal_witness = escaped_router.resolve("GET", http_routing.request_path(Array.of("esc", "..")));
-  expect(traversal_witness.handler_id == 303);
+  expect(traversal_witness.handler_id eq 303);
   expect(escaped_router.capture_one(borrow! traversal_witness, "value").unwrap() eq "..");
 
   // R09: PR #25 reconciliation. A Decision is not a transferable capability:
@@ -206,18 +206,18 @@ pub routine main() -> void {
   val foreign_param = foreign_router.resolve(
     "GET", http_routing.request_path(Array.of("a", "visitor"))
   );
-  expect(foreign_param.endpoint_index == 1);
+  expect(foreign_param.endpoint_index eq 1);
   expect(older.capture_one(borrow! foreign_param, "id").is_none());
-  expect(older.allow_count(borrow! foreign_param) == 0);
+  expect(older.allow_count(borrow! foreign_param) eq 0);
   expect(older.allow_method_at(borrow! foreign_param, 0).is_none());
 
   // Out-of-range generation index must fail closed, not throw.
   val later_decision = newer.resolve(
     "GET", http_routing.request_path(Array.of("later"))
   );
-  expect(later_decision.endpoint_index == 5);
+  expect(later_decision.endpoint_index eq 5);
   expect(older.capture_one(borrow! later_decision, "id").is_none());
-  expect(older.allow_count(borrow! later_decision) == 0);
+  expect(older.allow_count(borrow! later_decision) eq 0);
   expect(older.allow_method_at(borrow! later_decision, 0).is_none());
 
   // A legitimate decision from the producing immutable router still works.
@@ -226,9 +226,9 @@ pub routine main() -> void {
 
   // R10: reconcile PR #27. Empty decoded path segments must not be treated
   // as named resource IDs. Literal-empty and wildcard edges remain valid.
-  expect(older.resolve("GET", http_routing.request_path(Array.of("a", ""))).handler_id == 103);
-  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", ""))).handler_id == 103);
-  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "", "edit"))).handler_id == 103);
+  expect(older.resolve("GET", http_routing.request_path(Array.of("a", ""))).handler_id eq 103);
+  expect(other_order.resolve("GET", http_routing.request_path(Array.of("a", ""))).handler_id eq 103);
+  expect(older.resolve("GET", http_routing.request_path(Array.of("a", "", "edit"))).handler_id eq 103);
 
   val required = http_routing.path("/required/{id}", Array.of(
     http_routing.literal("required"), http_routing.param("id")
@@ -255,20 +255,20 @@ pub routine main() -> void {
   ).is_not_found());
   expect(param_only.resolve(
     "GET", http_routing.request_path(Array.of("required", "ok"))
-  ).handler_id == 601);
+  ).handler_id eq 601);
 
   expect(required_builder.get(borrow! literal_empty, 603).is_ok());
   expect(required_builder.get(borrow! required_wildcard, 604).is_ok());
   val with_empty = required_builder.build();
   expect(with_empty.resolve(
     "GET", http_routing.request_path(Array.of("required", ""))
-  ).handler_id == 603);
+  ).handler_id eq 603);
   expect(with_empty.resolve(
     "GET", http_routing.request_path(Array.of("required", "", "tail"))
-  ).handler_id == 604);
+  ).handler_id eq 604);
   expect(with_empty.resolve(
     "GET", http_routing.request_path(Array.of("required", "ok", "tail"))
-  ).handler_id == 602);
+  ).handler_id eq 602);
   expect(with_empty.resolve(
     "POST", http_routing.request_path(Array.of("required", ""))
   ).is_method_not_allowed());

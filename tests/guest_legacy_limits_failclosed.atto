@@ -13,13 +13,13 @@ pub routine main() -> void {
 
   val match_result = router.resolve("GET", http_routing.request_path(Array.of("r", "x")));
   stdio.println(match_result.is_match());
-  stdio.println(match_result.handler_id == 77);
+  stdio.println(match_result.handler_id eq 77);
 
   val overlong = router.resolve(
     "GET", http_routing.request_path(Array.of("r", "x", "extra"))
   );
   stdio.println(overlong.is_limit_exceeded());
-  stdio.println(router.allow_count(borrow! overlong) == 0);
+  stdio.println(router.allow_count(borrow! overlong) eq 0);
   stdio.println(router.allow_method_at(borrow! overlong, 0).is_none());
   stdio.println(router.capture_one(borrow! overlong, "id").is_none());
 

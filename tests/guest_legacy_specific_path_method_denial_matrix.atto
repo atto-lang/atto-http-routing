@@ -20,22 +20,22 @@ pub routine main() -> void {
 
   val exact = router.resolve("GET", http_routing.request_path(Array.of("items","new")));
   stdio.println(exact.is_match());
-  stdio.println(exact.handler_id == 7);
+  stdio.println(exact.handler_id eq 7);
   val denied = router.resolve("POST", http_routing.request_path(Array.of("items","new")));
   stdio.println(denied.is_method_not_allowed());
-  stdio.println(router.allow_count(borrow! denied) == 3);
+  stdio.println(router.allow_count(borrow! denied) eq 3);
   stdio.println(router.allow_method_at(borrow! denied, 0).unwrap() eq "GET");
 
   val post = router.resolve("POST", http_routing.request_path(Array.of("items","42")));
   stdio.println(post.is_match());
-  stdio.println(post.handler_id == 8);
+  stdio.println(post.handler_id eq 8);
   stdio.println(router.capture_one(borrow! post, "id").unwrap() eq "42");
 
   val longer = router.resolve("GET", http_routing.request_path(Array.of("items","new","extra")));
   stdio.println(longer.is_match());
-  stdio.println(longer.handler_id == 9);
+  stdio.println(longer.handler_id eq 9);
   val rest = router.capture(borrow! longer, "rest").unwrap();
-  stdio.println(rest.size() == 2);
+  stdio.println(rest.size() eq 2);
   stdio.println(rest.at(0).unwrap() eq "new");
   stdio.println(rest.at(1).unwrap() eq "extra");
   stdio.println(router.capture_one(borrow! longer, "rest").is_none());
