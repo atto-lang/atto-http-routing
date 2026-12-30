@@ -1,7 +1,7 @@
 import module http_routing from "../src/http_routing";
 
 pub routine main() -> void {
-  val endpoint = http_routing.path("/method", arr[http_routing.literal("method")]);
+  val endpoint = http_routing.path("/method", Array.of(http_routing.literal("method")));
   val builder = http_routing.builder();
   stdio.println(builder.route("GET", borrow! endpoint, 11).is_ok());
   stdio.println(builder.route("M-SEARCH", borrow! endpoint, 12).is_ok());
@@ -16,11 +16,11 @@ pub routine main() -> void {
   stdio.println(builder.route("GET", borrow! endpoint, 97).is_err());
 
   val router = builder.build();
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["method"])).handler_id == 11);
-  stdio.println(router.resolve("M-SEARCH", http_routing.request_path(arr["method"])).handler_id == 12);
-  stdio.println(router.resolve("A+B", http_routing.request_path(arr["method"])).handler_id == 13);
-  stdio.println(router.resolve("X_Y", http_routing.request_path(arr["method"])).handler_id == 14);
-  val denied = router.resolve("POST", http_routing.request_path(arr["method"]));
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("method"))).handler_id == 11);
+  stdio.println(router.resolve("M-SEARCH", http_routing.request_path(Array.of("method"))).handler_id == 12);
+  stdio.println(router.resolve("A+B", http_routing.request_path(Array.of("method"))).handler_id == 13);
+  stdio.println(router.resolve("X_Y", http_routing.request_path(Array.of("method"))).handler_id == 14);
+  val denied = router.resolve("POST", http_routing.request_path(Array.of("method")));
   stdio.println(denied.is_method_not_allowed());
   stdio.println(router.allow_count(borrow! denied) == 6);
   return;

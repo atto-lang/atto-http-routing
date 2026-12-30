@@ -9,34 +9,34 @@ pub routine main() -> void {
   val router_builder = http_routing.builder();
 
   val root = http_routing.root();
-  val users_new = http_routing.path("/users/new", arr[
+  val users_new = http_routing.path("/users/new", Array.of(
     http_routing.literal("users"),
     http_routing.literal("new")
-  ]);
-  val users_new_details = http_routing.path("/users/new/details", arr[
+  ));
+  val users_new_details = http_routing.path("/users/new/details", Array.of(
     http_routing.literal("users"),
     http_routing.literal("new"),
     http_routing.literal("details")
-  ]);
-  val users_edit = http_routing.path("/users/{id}/edit", arr[
+  ));
+  val users_edit = http_routing.path("/users/{id}/edit", Array.of(
     http_routing.literal("users"),
     http_routing.param("id"),
     http_routing.literal("edit")
-  ]);
-  val assets = http_routing.path("/assets/*rest", arr[
+  ));
+  val assets = http_routing.path("/assets/*rest", Array.of(
     http_routing.literal("assets"),
     http_routing.wildcard("rest")
-  ]);
-  val slash_strict = http_routing.path("/slash/", arr[
+  ));
+  val slash_strict = http_routing.path("/slash/", Array.of(
     http_routing.literal("slash"),
     http_routing.literal("")
-  ]);
-  val health = http_routing.path("/health", arr[
+  ));
+  val health = http_routing.path("/health", Array.of(
     http_routing.literal("health")
-  ]);
-  val any_path = http_routing.path("/any", arr[
+  ));
+  val any_path = http_routing.path("/any", Array.of(
     http_routing.literal("any")
-  ]);
+  ));
 
   ok(router_builder.get(borrow! root, 1));
   ok(router_builder.get(borrow! users_new, 2));
@@ -55,11 +55,11 @@ pub routine main() -> void {
   stdio.println(root_match.is_match());
   stdio.println(root_match.handler_id);
 
-  val static_match = router.resolve("GET", http_routing.request_path(arr["users", "new"]));
+  val static_match = router.resolve("GET", http_routing.request_path(Array.of("users", "new")));
   stdio.println(static_match.handler_id);
 
   // A dead-end static branch must backtrack to the parameter branch.
-  val fallback_match = router.resolve("GET", http_routing.request_path(arr["users", "new", "edit"]));
+  val fallback_match = router.resolve("GET", http_routing.request_path(Array.of("users", "new", "edit")));
   stdio.println(fallback_match.handler_id);
   stdio.println(router.capture_one(borrow! fallback_match, "id").unwrap());
   stdio.println(fallback_match.pipeline_id);
@@ -68,7 +68,7 @@ pub routine main() -> void {
 
   val wildcard_match = router.resolve(
     "GET",
-    http_routing.request_path(arr["assets", "css", "main.css"])
+    http_routing.request_path(Array.of("assets", "css", "main.css"))
   );
   stdio.println(wildcard_match.handler_id);
   val rest = router.capture(borrow! wildcard_match, "rest").unwrap();
@@ -76,14 +76,14 @@ pub routine main() -> void {
   stdio.println(rest.at(0).unwrap());
   stdio.println(rest.at(1).unwrap());
 
-  val empty_wildcard = router.resolve("GET", http_routing.request_path(arr["assets"]));
+  val empty_wildcard = router.resolve("GET", http_routing.request_path(Array.of("assets")));
   stdio.println(empty_wildcard.is_match());
   stdio.println(router.capture(borrow! empty_wildcard, "rest").unwrap().size());
 
-  val missing = router.resolve("GET", http_routing.request_path(arr["missing"]));
+  val missing = router.resolve("GET", http_routing.request_path(Array.of("missing")));
   stdio.println(missing.is_not_found());
 
-  val wrong_method = router.resolve("DELETE", http_routing.request_path(arr["health"]));
+  val wrong_method = router.resolve("DELETE", http_routing.request_path(Array.of("health")));
   stdio.println(wrong_method.is_method_not_allowed());
   stdio.println(router.allow_count(borrow! wrong_method));
   stdio.println(router.allow_method_at(borrow! wrong_method, 0).unwrap());
@@ -91,55 +91,55 @@ pub routine main() -> void {
   stdio.println(router.allow_method_at(borrow! wrong_method, 2).unwrap());
   stdio.println(router.allow_method_at(borrow! wrong_method, 3).unwrap());
 
-  val head_match = router.resolve("HEAD", http_routing.request_path(arr["health"]));
+  val head_match = router.resolve("HEAD", http_routing.request_path(Array.of("health")));
   stdio.println(head_match.handler_id);
   stdio.println(head_match.suppress_body);
 
   val auto_head_builder = http_routing.builder();
   ok(auto_head_builder.get(borrow! users_new, 20));
   val auto_head_router = auto_head_builder.build();
-  val auto_head = auto_head_router.resolve("HEAD", http_routing.request_path(arr["users", "new"]));
+  val auto_head = auto_head_router.resolve("HEAD", http_routing.request_path(Array.of("users", "new")));
   stdio.println(auto_head.handler_id);
   stdio.println(auto_head.suppress_body);
 
-  val automatic_options = router.resolve("OPTIONS", http_routing.request_path(arr["users", "new"]));
+  val automatic_options = router.resolve("OPTIONS", http_routing.request_path(Array.of("users", "new")));
   stdio.println(automatic_options.is_automatic_options());
 
-  val any_match = router.resolve("BREW", http_routing.request_path(arr["any"]));
+  val any_match = router.resolve("BREW", http_routing.request_path(Array.of("any")));
   stdio.println(any_match.handler_id);
 
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["slash"])).is_not_found());
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["slash", ""])).handler_id);
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("slash"))).is_not_found());
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("slash", ""))).handler_id);
 
   // Build snapshots are immutable: registrations after build do not alter old routers.
-  val later = http_routing.path("/later", arr[http_routing.literal("later")]);
+  val later = http_routing.path("/later", Array.of(http_routing.literal("later")));
   ok(router_builder.get(borrow! later, 11));
   val router_after = router_builder.build();
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["later"])).is_not_found());
-  stdio.println(router_after.resolve("GET", http_routing.request_path(arr["later"])).handler_id);
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("later"))).is_not_found());
+  stdio.println(router_after.resolve("GET", http_routing.request_path(Array.of("later"))).handler_id);
 
   val duplicate = router_builder.get(borrow! users_new, 99);
   stdio.println(duplicate.is_err());
 
-  val conflicting_param = http_routing.path("/users/{name}/edit", arr[
+  val conflicting_param = http_routing.path("/users/{name}/edit", Array.of(
     http_routing.literal("users"),
     http_routing.param("name"),
     http_routing.literal("edit")
-  ]);
+  ));
   stdio.println(router_builder.get(borrow! conflicting_param, 100).is_err());
 
-  val bad_wildcard = http_routing.path("/bad/*rest/tail", arr[
+  val bad_wildcard = http_routing.path("/bad/*rest/tail", Array.of(
     http_routing.literal("bad"),
     http_routing.wildcard("rest"),
     http_routing.literal("tail")
-  ]);
+  ));
   stdio.println(router_builder.get(borrow! bad_wildcard, 101).is_err());
 
-  val duplicate_capture = http_routing.path("/pair/{id}/{id}", arr[
+  val duplicate_capture = http_routing.path("/pair/{id}/{id}", Array.of(
     http_routing.literal("pair"),
     http_routing.param("id"),
     http_routing.param("id")
-  ]);
+  ));
   stdio.println(router_builder.get(borrow! duplicate_capture, 102).is_err());
 
   val limited_builder = http_routing.builder();
@@ -149,7 +149,7 @@ pub routine main() -> void {
   stdio.println(
     limited_router.resolve(
       "GET",
-      http_routing.request_path(arr["users", "new", "extra"])
+      http_routing.request_path(Array.of("users", "new", "extra"))
     ).is_limit_exceeded()
   );
   stdio.println(limited_builder.get(borrow! users_edit, 201).is_err());
@@ -157,7 +157,7 @@ pub routine main() -> void {
   // Blank named segments are not legal matches; a literal empty route
   // segment remains a separate, intentionally registered route shape.
   stdio.println(router.resolve(
-    "GET", http_routing.request_path(arr["users", "", "edit"])
+    "GET", http_routing.request_path(Array.of("users", "", "edit"))
   ).is_not_found());
 
   // A decision belongs to the table that produced it, even if the other
@@ -175,11 +175,11 @@ pub routine main() -> void {
   // Deliberately misleading canonical template and handler ID: a different
   // route shape cannot authorize this router's root Allow list.
   val deceptive_builder = http_routing.builder();
-  val deceptive_root = http_routing.path("/", arr[http_routing.literal("foreign")]);
+  val deceptive_root = http_routing.path("/", Array.of(http_routing.literal("foreign")));
   ok(deceptive_builder.get(borrow! deceptive_root, 1));
   val deceptive_router = deceptive_builder.build();
   val deceptive_decision = deceptive_router.resolve(
-    "GET", http_routing.request_path(arr["foreign"])
+    "GET", http_routing.request_path(Array.of("foreign"))
   );
   stdio.println(router.allow_count(borrow! deceptive_decision));
   stdio.println(router.allow_method_at(borrow! deceptive_decision, 0).is_none());
@@ -187,19 +187,19 @@ pub routine main() -> void {
   // Same template/target IDs, but a different literal path. Reject both
   // parameter capture and Allow access for the foreign router's decision.
   val capture_builder = http_routing.builder();
-  val capture_route = http_routing.path("/users/{id}", arr[
+  val capture_route = http_routing.path("/users/{id}", Array.of(
     http_routing.literal("users"), http_routing.param("id")
-  ]);
+  ));
   ok(capture_builder.get(borrow! capture_route, 700));
   val capture_router = capture_builder.build();
   val deceptive_capture_builder = http_routing.builder();
-  val deceptive_capture_route = http_routing.path("/users/{id}", arr[
+  val deceptive_capture_route = http_routing.path("/users/{id}", Array.of(
     http_routing.literal("foreign"), http_routing.param("id")
-  ]);
+  ));
   ok(deceptive_capture_builder.get(borrow! deceptive_capture_route, 700));
   val deceptive_capture_router = deceptive_capture_builder.build();
   val deceptive_capture_decision = deceptive_capture_router.resolve(
-    "GET", http_routing.request_path(arr["foreign", "secret"])
+    "GET", http_routing.request_path(Array.of("foreign", "secret"))
   );
   stdio.println(capture_router.capture_one(borrow! deceptive_capture_decision, "id").is_none());
   stdio.println(capture_router.allow_count(borrow! deceptive_capture_decision));
@@ -211,9 +211,9 @@ pub routine main() -> void {
   // a more-specific literal winner, so only bounded local replay rejects it.
   val winner_builder = http_routing.builder();
   ok(winner_builder.get(borrow! capture_route, 700));
-  val winner_literal = http_routing.path("/users/admin", arr[
+  val winner_literal = http_routing.path("/users/admin", Array.of(
     http_routing.literal("users"), http_routing.literal("admin")
-  ]);
+  ));
   ok(winner_builder.get(borrow! winner_literal, 701));
   val winner_router = winner_builder.build();
 
@@ -221,10 +221,10 @@ pub routine main() -> void {
   ok(param_only_builder.get(borrow! capture_route, 700));
   val param_only_router = param_only_builder.build();
   val param_only_decision = param_only_router.resolve(
-    "GET", http_routing.request_path(arr["users", "admin"])
+    "GET", http_routing.request_path(Array.of("users", "admin"))
   );
   stdio.println(winner_router.resolve(
-    "GET", http_routing.request_path(arr["users", "admin"])
+    "GET", http_routing.request_path(Array.of("users", "admin"))
   ).handler_id);
   stdio.println(param_only_decision.handler_id);
   stdio.println(winner_router.capture_one(borrow! param_only_decision, "id").is_none());
@@ -245,69 +245,69 @@ pub routine main() -> void {
   stdio.println(method_builder.route("GÉT", borrow! health, 308).is_err());
   val method_router = method_builder.build();
   stdio.println(method_router.resolve(
-    "M-SEARCH", http_routing.request_path(arr["health"])
+    "M-SEARCH", http_routing.request_path(Array.of("health"))
   ).handler_id == 300);
   val method_rejected_decision = method_router.resolve(
-    "POST", http_routing.request_path(arr["health"])
+    "POST", http_routing.request_path(Array.of("health"))
   );
   stdio.println(method_router.allow_count(borrow! method_rejected_decision) == 2);
 
   // Checked decoded-segment admission: do not double-decode or re-split slashes.
-  stdio.println(http_routing.request_path_checked(arr["docs", "."]).is_err());
-  stdio.println(http_routing.request_path_checked(arr["docs", ".."]).is_err());
-  stdio.println(http_routing.request_path_checked(arr["docs", "a/b"]).is_ok());
-  stdio.println(http_routing.request_path_checked(arr["docs", ""]).is_ok());
-  stdio.println(http_routing.request_path_checked(arr["%2E%2E"]).is_ok());
+  stdio.println(http_routing.request_path_checked(Array.of("docs", ".")).is_err());
+  stdio.println(http_routing.request_path_checked(Array.of("docs", "..")).is_err());
+  stdio.println(http_routing.request_path_checked(Array.of("docs", "a/b")).is_ok());
+  stdio.println(http_routing.request_path_checked(Array.of("docs", "")).is_ok());
+  stdio.println(http_routing.request_path_checked(Array.of("%2E%2E")).is_ok());
 
   // Empty decoded segments cannot be captured by a named parameter.
   // Explicit empty literals and terminal wildcards remain routeable.
-  val required = http_routing.path("/required/{id}", arr[
+  val required = http_routing.path("/required/{id}", Array.of(
     http_routing.literal("required"), http_routing.param("id")
-  ]);
-  val required_tail = http_routing.path("/required/{id}/tail", arr[
+  ));
+  val required_tail = http_routing.path("/required/{id}/tail", Array.of(
     http_routing.literal("required"), http_routing.param("id"), http_routing.literal("tail")
-  ]);
-  val explicit_slash = http_routing.path("/required/", arr[
+  ));
+  val explicit_slash = http_routing.path("/required/", Array.of(
     http_routing.literal("required"), http_routing.literal("")
-  ]);
+  ));
   val strict_builder = http_routing.builder();
   ok(strict_builder.get(borrow! required, 301));
   ok(strict_builder.get(borrow! required_tail, 302));
   ok(strict_builder.get(borrow! explicit_slash, 303));
   val strict_router = strict_builder.build();
   stdio.println(strict_router.resolve(
-    "GET", http_routing.request_path(arr["required", "value"])
+    "GET", http_routing.request_path(Array.of("required", "value"))
   ).handler_id == 301);
   stdio.println(strict_router.resolve(
-    "GET", http_routing.request_path(arr["required", ""])
+    "GET", http_routing.request_path(Array.of("required", ""))
   ).handler_id == 303);
   stdio.println(strict_router.resolve(
-    "GET", http_routing.request_path(arr["required", "", "tail"])
+    "GET", http_routing.request_path(Array.of("required", "", "tail"))
   ).is_not_found());
   stdio.println(strict_router.resolve(
-    "GET", http_routing.request_path(arr["required", "value", "tail"])
+    "GET", http_routing.request_path(Array.of("required", "value", "tail"))
   ).handler_id == 302);
   stdio.println(strict_router.resolve(
-    "GET", http_routing.request_path(arr["required"])
+    "GET", http_routing.request_path(Array.of("required"))
   ).is_not_found());
   val only_parameter_builder = http_routing.builder();
   ok(only_parameter_builder.get(borrow! required, 401));
   val only_parameter_router = only_parameter_builder.build();
   stdio.println(only_parameter_router.resolve(
-    "GET", http_routing.request_path(arr["required", ""])
+    "GET", http_routing.request_path(Array.of("required", ""))
   ).is_not_found());
-  val wildcard_required = http_routing.path("/required/*rest", arr[
+  val wildcard_required = http_routing.path("/required/*rest", Array.of(
     http_routing.literal("required"), http_routing.wildcard("rest")
-  ]);
+  ));
   val wildcard_builder = http_routing.builder();
   ok(wildcard_builder.get(borrow! required, 501));
   ok(wildcard_builder.get(borrow! wildcard_required, 502));
   val wildcard_router = wildcard_builder.build();
   stdio.println(wildcard_router.resolve(
-    "GET", http_routing.request_path(arr["required", ""])
+    "GET", http_routing.request_path(Array.of("required", ""))
   ).handler_id == 502);
   stdio.println(wildcard_router.resolve(
-    "GET", http_routing.request_path(arr["required", "value"])
+    "GET", http_routing.request_path(Array.of("required", "value"))
   ).handler_id == 501);
 
   return;

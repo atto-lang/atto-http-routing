@@ -3,18 +3,18 @@ import module http_routing from "../src/http_routing";
 pub routine main() -> void {
   val String max_name = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkl";
   val builder = http_routing.builder();
-  val accepted = http_routing.path("/bounded/{capture}", arr[
+  val accepted = http_routing.path("/bounded/{capture}", Array.of(
     http_routing.literal("bounded"), http_routing.param(max_name)
-  ]);
-  val too_long = http_routing.path("/long/{capture}", arr[
+  ));
+  val too_long = http_routing.path("/long/{capture}", Array.of(
     http_routing.literal("long"), http_routing.param(max_name + "m")
-  ]);
-  val unicode = http_routing.path("/unicode/{capture}", arr[
+  ));
+  val unicode = http_routing.path("/unicode/{capture}", Array.of(
     http_routing.literal("unicode"), http_routing.param("aé")
-  ]);
-  val wildcard = http_routing.path("/wild/*capture", arr[
+  ));
+  val wildcard = http_routing.path("/wild/*capture", Array.of(
     http_routing.literal("wild"), http_routing.wildcard(max_name + "m")
-  ]);
+  ));
   stdio.println(builder.get(borrow! accepted, 1).is_ok());
   stdio.println(builder.get(borrow! too_long, 2).is_err());
   stdio.println(builder.get(borrow! unicode, 3).is_err());

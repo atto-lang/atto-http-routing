@@ -13,13 +13,13 @@ define pub module http_routing as
   fnc canonical_method(String method_value) -> bool {
     if method_value eq "" do return false; fi
     let String remaining = method_value;
-    for (const allowed of arr[
+    for (const allowed of Array.of(
       "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
       "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
       "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
       "!", "#", "$", "%", "&", "'", "*", "+", "-", ".", "^", "_",
       "`", "|", "~"
-    ]) {
+    )) {
       set remaining = remaining.replace_literal(allowed, "");
     }
     return remaining eq "";
@@ -79,10 +79,10 @@ define pub module http_routing as
             return false;
           fi
           let bool starts_lowercase = false;
-          for (const first of arr[
+          for (const first of Array.of(
             "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
             "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
-          ]) {
+          )) {
             if segment.value.starts_with(first) do
               set starts_lowercase <- true;
             fi
@@ -92,11 +92,11 @@ define pub module http_routing as
           fi
 
           let String remaining = segment.value;
-          for (const allowed of arr[
+          for (const allowed of Array.of(
             "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
             "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
             "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "_"
-          ]) {
+          )) {
             set remaining = remaining.replace_literal(allowed, "");
           }
           if remaining neq "" do
