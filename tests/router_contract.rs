@@ -193,7 +193,7 @@ fn route_registration_and_method_resolution_fail_closed_in_atto_source() {
         .expect("missing actual Atto guest negative fixture");
     for case in ["param(\"Bad\")", "param(\"9id\")", "param(\"_id\")",
         "param(\"user-id\")", "param(\"café\")", "wildcard(\"Bad\")",
-        "is_invalid_method()", "builder.build().route_count() == 1",
+        "is_invalid_method()", "builder.build().route_count() eq 1",
         "request_path_checked(segments).is_err()",
         "request_path_checked(Array.of(\"users\", \"..\")).is_err()",
         "set_limits(129, 4096).is_err()",
