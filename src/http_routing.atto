@@ -804,7 +804,7 @@ define pub module http_routing as
       fi
 
       val SearchBudget budget = new SearchBudget(self.max_match_steps_value);
-      val int endpoint_index = self.match_node(0, 0, request_path_value, mut budget);
+      val int endpoint_index = self.match_node(0, 0, request_path_value, borrow! budget);
 
       if endpoint_index == -2 do
         return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
