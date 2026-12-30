@@ -405,31 +405,43 @@ define pub module http_routing as
     // absent: -1 for a conflicting parameter name, -2 for a conflicting
     // wildcard name at the same position.
     advance(mut self)(int node_index, borrow! PathSegment segment) -> int {
-      val BuildNode current = self.nodes.get(node_index);
+      // Read only the index before growing nodes. A growth may relocate the
+      // backing array, so acquire the exclusive element loan after growth.
       if segment.kind == 0 do
-        let int child_index = current.child_for_literal(segment.value);
+        let int child_index = self.nodes[node_index].child_for_literal(segment.value);
         if child_index < 0 do
           set child_index <- self.new_node();
+          val current = borrow! mut self.nodes[node_index];
           current.add_literal(segment.value, child_index);
         fi
         return child_index;
       fi
       if segment.kind == 1 do
-        if current.param_child < 0 do
-          set current.param_child <- self.new_node();
+        val int previous = self.nodes[node_index].param_child;
+        if previous < 0 do
+          val int child_index = self.new_node();
+          val current = borrow! mut self.nodes[node_index];
+          set current.param_child <- child_index;
           set current.param_name <- segment.value;
-        elif current.param_name neq segment.value do
+          return child_index;
+        fi
+        if self.nodes[node_index].param_name neq segment.value do
           return -1;
         fi
-        return current.param_child;
+        return previous;
       fi
-      if current.wildcard_child < 0 do
-        set current.wildcard_child <- self.new_node();
+      val int previous = self.nodes[node_index].wildcard_child;
+      if previous < 0 do
+        val int child_index = self.new_node();
+        val current = borrow! mut self.nodes[node_index];
+        set current.wildcard_child <- child_index;
         set current.wildcard_name <- segment.value;
-      elif current.wildcard_name neq segment.value do
+        return child_index;
+      fi
+      if self.nodes[node_index].wildcard_name neq segment.value do
         return -2;
       fi
-      return current.wildcard_child;
+      return previous;
     }
 
     pub route(mut self)(
@@ -524,24 +536,23 @@ define pub module http_routing as
         fi
       }
 
-      val BuildNode leaf = self.nodes.get(node_index);
-
-      if leaf.endpoint_index < 0 do
+      let int endpoint_index = self.nodes[node_index].endpoint_index;
+      if endpoint_index < 0 do
         self.endpoints.add(new BuildEndpoint(pattern.copy()));
-        set leaf.endpoint_index <- self.endpoints.size - 1;
+        set endpoint_index <- self.endpoints.size - 1;
+        val leaf = borrow! mut self.nodes[node_index];
+        set leaf.endpoint_index <- endpoint_index;
       else
-        val BuildEndpoint existing_endpoint = self.endpoints.get(leaf.endpoint_index);
-        if existing_endpoint.template() neq pattern.template() do
+        if self.endpoints[endpoint_index].template() neq pattern.template() do
           return Err("same route shape registered with a different canonical template");
         fi
       fi
 
-      val BuildEndpoint endpoint = self.endpoints.get(leaf.endpoint_index);
-
-      if endpoint.find_method(method_value) >= 0 do
+      if self.endpoints[endpoint_index].find_method(method_value) >= 0 do
         return Err("duplicate method for route");
       fi
 
+      val endpoint = borrow! mut self.endpoints[endpoint_index];
       endpoint.add_target(new RouteTarget(
         method_value,
         handler_id,
