@@ -103,8 +103,8 @@ fn native_atto_calls_use_implicit_borrow_and_explicit_mutable_loans() {
         .expect("read native Atto router");
     for call in [
         "self.advance(node_index, segment)",
-        "self.match_node(0, 0, request_path_value, mut budget)",
-        "0, 0, verified_path, mut replay_budget",
+        "self.match_node(0, 0, request_path_value, borrow! budget)",
+        "0, 0, verified_path, borrow! replay_budget",
         "self.decision_path_matches(endpoint, verified_path)",
         "self.has_method(endpoint, \"GET\")",
     ] {

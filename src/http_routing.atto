@@ -915,7 +915,7 @@ define pub module http_routing as
       // the same winner; a decision never selects its own endpoint.
       val SearchBudget replay_budget = new SearchBudget(self.max_match_steps_value);
       val int winner = self.match_node(
-        0, 0, verified_path, mut replay_budget
+        0, 0, verified_path, borrow! replay_budget
       );
       if winner != decision.endpoint_index do
         return -1;
