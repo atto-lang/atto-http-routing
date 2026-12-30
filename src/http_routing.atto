@@ -54,7 +54,7 @@ define pub module http_routing as
       for (const segment of self.segments_value) {
         copied.add(new PathSegment(segment.kind, segment.value));
       }
-      return new PathPattern(self.template_value, copied);
+      return new PathPattern(self.template_value, take! copied);
     }
 
     pub is_valid() -> bool {
@@ -132,7 +132,7 @@ define pub module http_routing as
         combined.add(new PathSegment(segment.kind, segment.value));
       }
 
-      return new PathPattern(combined_template, combined);
+      return new PathPattern(combined_template, take! combined);
     }
   end
 
@@ -142,7 +142,7 @@ define pub module http_routing as
     pub copy() -> RequestPath {
       val Array<String> copied = new Array<String>();
       for (const segment of self.segments_value) { copied.add(segment); }
-      return new RequestPath(copied);
+      return new RequestPath(take! copied);
     }
 
     pub size() -> int {
@@ -320,8 +320,8 @@ define pub module http_routing as
       return -1;
     }
 
-    pub add_target(mut self)(RouteTarget target): void {
-      self.targets_value.add(target);
+    pub add_target(mut self)(take! RouteTarget target): void {
+      self.targets_value.add(take! target);
       return;
     }
 
@@ -336,7 +336,7 @@ define pub module http_routing as
           target.operation_id
         ));
       }
-      return new Endpoint(self.pattern_value.copy(), copied);
+      return new Endpoint(self.pattern_value.copy(), take! copied);
     }
   end
 
@@ -645,14 +645,14 @@ define pub module http_routing as
       }
 
       return new Router(
-        node_static_start,
-        node_static_count,
-        node_param_child,
-        node_wildcard_child,
-        node_endpoint,
-        static_literals,
-        static_children,
-        frozen_endpoints,
+        take! node_static_start,
+        take! node_static_count,
+        take! node_param_child,
+        take! node_wildcard_child,
+        take! node_endpoint,
+        take! static_literals,
+        take! static_children,
+        take! frozen_endpoints,
         self.automatic_head_value,
         self.automatic_options_value,
         self.max_segments_value,
@@ -1060,7 +1060,7 @@ define pub module http_routing as
     for (const segment of segments) {
       copied.add(new PathSegment(segment.kind, segment.value));
     }
-    return new PathPattern(canonical_template, copied);
+    return new PathPattern(canonical_template, take! copied);
   }
 
   pub fnc root() -> PathPattern {
@@ -1086,7 +1086,7 @@ define pub module http_routing as
     for (const segment of segments) {
       copied.add(segment);
     }
-    return new RequestPath(copied);
+    return new RequestPath(take! copied);
   }
 
   pub fnc builder() -> RouterBuilder {
