@@ -8,7 +8,7 @@ pub routine main() -> void {
     http_routing.literal("r"),
     http_routing.literal("x")
   ]);
-  stdio.println(builder.get(route, 77).is_ok());
+  stdio.println(builder.get(borrow! route, 77).is_ok());
   val router = builder.build();
 
   val match_result = router.resolve("GET", http_routing.request_path(arr["r", "x"]));
@@ -19,9 +19,9 @@ pub routine main() -> void {
     "GET", http_routing.request_path(arr["r", "x", "extra"])
   );
   stdio.println(overlong.is_limit_exceeded());
-  stdio.println(router.allow_count(overlong) == 0);
-  stdio.println(router.allow_method_at(overlong, 0).is_none());
-  stdio.println(router.capture_one(overlong, "id").is_none());
+  stdio.println(router.allow_count(borrow! overlong) == 0);
+  stdio.println(router.allow_method_at(borrow! overlong, 0).is_none());
+  stdio.println(router.capture_one(borrow! overlong, "id").is_none());
 
   stdio.println(router.resolve(
     "GET", http_routing.request_path(arr["r"])
@@ -34,7 +34,7 @@ pub routine main() -> void {
     http_routing.wildcard("tail"),
     http_routing.literal("after")
   ]);
-  stdio.println(builder.get(illegal, 78).is_err());
+  stdio.println(builder.get(borrow! illegal, 78).is_err());
 
   val smaller = builder.set_limits(1, 64);
   stdio.println(smaller.is_err());

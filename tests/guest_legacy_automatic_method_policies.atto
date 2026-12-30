@@ -6,7 +6,7 @@ pub routine main() -> void {
   builder.set_automatic_head(false);
   builder.set_automatic_options(false);
   val status = http_routing.path("/status", arr[http_routing.literal("status")]);
-  stdio.println(builder.get(status, 51).is_ok());
+  stdio.println(builder.get(borrow! status, 51).is_ok());
   val router = builder.build();
 
   val get = router.resolve("GET", http_routing.request_path(arr["status"]));
@@ -16,13 +16,13 @@ pub routine main() -> void {
 
   val head = router.resolve("HEAD", http_routing.request_path(arr["status"]));
   stdio.println(head.is_method_not_allowed());
-  stdio.println(router.allow_count(head) == 1);
-  stdio.println(router.allow_method_at(head, 0).unwrap() eq "GET");
-  stdio.println(router.allow_method_at(head, 1).is_none());
+  stdio.println(router.allow_count(borrow! head) == 1);
+  stdio.println(router.allow_method_at(borrow! head, 0).unwrap() eq "GET");
+  stdio.println(router.allow_method_at(borrow! head, 1).is_none());
 
   val options = router.resolve("OPTIONS", http_routing.request_path(arr["status"]));
   stdio.println(options.is_method_not_allowed());
-  stdio.println(router.allow_count(options) == 1);
+  stdio.println(router.allow_count(borrow! options) == 1);
 
   builder.set_automatic_head(true);
   builder.set_automatic_options(true);

@@ -7,29 +7,29 @@ pub routine main() -> void {
     http_routing.literal("item"),
     http_routing.param("id")
   ]);
-  stdio.println(b.get(path, 88).is_ok());
-  stdio.println(b.get(path, 89).is_err());
-  stdio.println(b.post(path, 90).is_ok());
-  stdio.println(b.post(path, 91).is_err());
-  stdio.println(b.get(path, -1).is_err());
+  stdio.println(b.get(borrow! path, 88).is_ok());
+  stdio.println(b.get(borrow! path, 89).is_err());
+  stdio.println(b.post(borrow! path, 90).is_ok());
+  stdio.println(b.post(borrow! path, 91).is_err());
+  stdio.println(b.get(borrow! path, -1).is_err());
   val conflicting = http_routing.path("/item/{other}", arr[
     http_routing.literal("item"),
     http_routing.param("other")
   ]);
-  stdio.println(b.get(conflicting, 92).is_err());
+  stdio.println(b.get(borrow! conflicting, 92).is_err());
 
   val repeated = http_routing.path("/x/{id}/{id}", arr[
     http_routing.literal("x"),
     http_routing.param("id"),
     http_routing.param("id")
   ]);
-  stdio.println(b.get(repeated, 93).is_err());
+  stdio.println(b.get(borrow! repeated, 93).is_err());
   val nonterminal = http_routing.path("/x/*tail/y", arr[
     http_routing.literal("x"),
     http_routing.wildcard("tail"),
     http_routing.literal("y")
   ]);
-  stdio.println(b.get(nonterminal, 94).is_err());
+  stdio.println(b.get(borrow! nonterminal, 94).is_err());
 
   val router = b.build();
   stdio.println(router.route_count() == 1);
