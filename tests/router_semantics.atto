@@ -6,7 +6,7 @@ fnc ok(Result<bool, String> result) -> void {
 }
 
 pub routine main() -> void {
-  val router_builder = http_routing.builder();
+  val mut router_builder = http_routing.builder();
 
   val root = http_routing.root();
   val users_new = http_routing.path("/users/new", arr[
@@ -95,7 +95,7 @@ pub routine main() -> void {
   stdio.println(head_match.handler_id);
   stdio.println(head_match.suppress_body);
 
-  val auto_head_builder = http_routing.builder();
+  val mut auto_head_builder = http_routing.builder();
   ok(auto_head_builder.get(borrow! users_new, 20));
   val auto_head_router = auto_head_builder.build();
   val auto_head = auto_head_router.resolve("HEAD", http_routing.request_path(arr["users", "new"]));
@@ -142,7 +142,7 @@ pub routine main() -> void {
   ]);
   stdio.println(router_builder.get(borrow! duplicate_capture, 102).is_err());
 
-  val limited_builder = http_routing.builder();
+  val mut limited_builder = http_routing.builder();
   ok(limited_builder.set_limits(2, 32));
   ok(limited_builder.get(borrow! users_new, 200));
   val limited_router = limited_builder.build();
@@ -162,7 +162,7 @@ pub routine main() -> void {
 
   // A decision belongs to the table that produced it, even if the other
   // table has the same route template and an overlapping endpoint index.
-  val foreign_builder = http_routing.builder();
+  val mut foreign_builder = http_routing.builder();
   ok(foreign_builder.get(borrow! root, 999));
   val foreign_router = foreign_builder.build();
   val foreign_decision = foreign_router.resolve(
@@ -174,7 +174,7 @@ pub routine main() -> void {
 
   // Deliberately misleading canonical template and handler ID: a different
   // route shape cannot authorize this router's root Allow list.
-  val deceptive_builder = http_routing.builder();
+  val mut deceptive_builder = http_routing.builder();
   val deceptive_root = http_routing.path("/", arr[http_routing.literal("foreign")]);
   ok(deceptive_builder.get(borrow! deceptive_root, 1));
   val deceptive_router = deceptive_builder.build();
@@ -186,13 +186,13 @@ pub routine main() -> void {
 
   // Same template/target IDs, but a different literal path. Reject both
   // parameter capture and Allow access for the foreign router's decision.
-  val capture_builder = http_routing.builder();
+  val mut capture_builder = http_routing.builder();
   val capture_route = http_routing.path("/users/{id}", arr[
     http_routing.literal("users"), http_routing.param("id")
   ]);
   ok(capture_builder.get(borrow! capture_route, 700));
   val capture_router = capture_builder.build();
-  val deceptive_capture_builder = http_routing.builder();
+  val mut deceptive_capture_builder = http_routing.builder();
   val deceptive_capture_route = http_routing.path("/users/{id}", arr[
     http_routing.literal("foreign"), http_routing.param("id")
   ]);
@@ -209,7 +209,7 @@ pub routine main() -> void {
   // endpoint at index 0 with identical target metadata, and the foreign
   // decision's path matches that endpoint's shape. The receiving router has
   // a more-specific literal winner, so only bounded local replay rejects it.
-  val winner_builder = http_routing.builder();
+  val mut winner_builder = http_routing.builder();
   ok(winner_builder.get(borrow! capture_route, 700));
   val winner_literal = http_routing.path("/users/admin", arr[
     http_routing.literal("users"), http_routing.literal("admin")
@@ -217,7 +217,7 @@ pub routine main() -> void {
   ok(winner_builder.get(borrow! winner_literal, 701));
   val winner_router = winner_builder.build();
 
-  val param_only_builder = http_routing.builder();
+  val mut param_only_builder = http_routing.builder();
   ok(param_only_builder.get(borrow! capture_route, 700));
   val param_only_router = param_only_builder.build();
   val param_only_decision = param_only_router.resolve(
@@ -233,7 +233,7 @@ pub routine main() -> void {
 
 
   // Method registration must never poison the HTTP Allow response.
-  val method_builder = http_routing.builder();
+  val mut method_builder = http_routing.builder();
   stdio.println(method_builder.route("M-SEARCH", borrow! health, 300).is_ok());
   stdio.println(method_builder.route("GET\r\nX-Injected: true", borrow! health, 301).is_err());
   stdio.println(method_builder.route("GET, POST", borrow! health, 302).is_err());
@@ -270,7 +270,7 @@ pub routine main() -> void {
   val explicit_slash = http_routing.path("/required/", arr[
     http_routing.literal("required"), http_routing.literal("")
   ]);
-  val strict_builder = http_routing.builder();
+  val mut strict_builder = http_routing.builder();
   ok(strict_builder.get(borrow! required, 301));
   ok(strict_builder.get(borrow! required_tail, 302));
   ok(strict_builder.get(borrow! explicit_slash, 303));
@@ -290,7 +290,7 @@ pub routine main() -> void {
   stdio.println(strict_router.resolve(
     "GET", http_routing.request_path(arr["required"])
   ).is_not_found());
-  val only_parameter_builder = http_routing.builder();
+  val mut only_parameter_builder = http_routing.builder();
   ok(only_parameter_builder.get(borrow! required, 401));
   val only_parameter_router = only_parameter_builder.build();
   stdio.println(only_parameter_router.resolve(
@@ -299,7 +299,7 @@ pub routine main() -> void {
   val wildcard_required = http_routing.path("/required/*rest", arr[
     http_routing.literal("required"), http_routing.wildcard("rest")
   ]);
-  val wildcard_builder = http_routing.builder();
+  val mut wildcard_builder = http_routing.builder();
   ok(wildcard_builder.get(borrow! required, 501));
   ok(wildcard_builder.get(borrow! wildcard_required, 502));
   val wildcard_router = wildcard_builder.build();

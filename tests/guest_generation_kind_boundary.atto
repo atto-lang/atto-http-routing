@@ -6,8 +6,8 @@ pub routine main() -> void {
   val route = http_routing.path("/items/{id}", arr[
     http_routing.literal("items"), http_routing.param("id")
   ]);
-  val first_builder = http_routing.builder();
-  val second_builder = http_routing.builder();
+  val mut first_builder = http_routing.builder();
+  val mut second_builder = http_routing.builder();
   stdio.println(first_builder.get(borrow! route, 77).is_ok());
   stdio.println(second_builder.get(borrow! route, 77).is_ok());
   val first = first_builder.build();

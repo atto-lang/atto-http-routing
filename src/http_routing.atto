@@ -140,7 +140,7 @@ define pub module http_routing as
     val Array<String> segments_value;
 
     pub copy() -> RequestPath {
-      val Array<String> copied = new Array<String>();
+      val mut Array<String> copied = new Array<String>();
       for (const segment of self.segments_value) { copied.add(segment); }
       return new RequestPath(copied);
     }

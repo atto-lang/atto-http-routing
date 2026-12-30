@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // An explicit HEAD target supersedes implicit GET fallback, but never sends body.
 pub routine main() -> void {
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   val health = http_routing.path("/health", arr[http_routing.literal("health")]);
   stdio.println(builder.get(borrow! health, 100).is_ok());
   stdio.println(builder.head(borrow! health, 101).is_ok());

@@ -1,7 +1,7 @@
 import module http_routing from "../src/http_routing";
 
 pub routine main() -> void {
-  val b = http_routing.builder();
+  val mut b = http_routing.builder();
   stdio.println(b.set_limits(0, 32).is_err());
   stdio.println(b.set_limits(2, 0).is_err());
   stdio.println(b.set_limits(2, 32).is_ok());

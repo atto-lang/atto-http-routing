@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Method collisions, illegal handler IDs, and capture shape conflicts reject.
 pub routine main() -> void {
-  val b = http_routing.builder();
+  val mut b = http_routing.builder();
   val path = http_routing.path("/item/{id}", arr[
     http_routing.literal("item"),
     http_routing.param("id")

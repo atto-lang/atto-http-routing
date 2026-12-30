@@ -11,7 +11,7 @@ pub routine main() -> void {
   val wildcard = http_routing.path("/capture/*rest", arr[
     http_routing.literal("capture"), http_routing.wildcard("rest")
   ]);
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   stdio.println(builder.get(borrow! named, 21).is_ok());
   stdio.println(builder.get(borrow! empty_literal, 22).is_ok());
   stdio.println(builder.get(borrow! wildcard, 23).is_ok());

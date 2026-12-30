@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Empty segments are meaningful: root, trailing slash, and repeated slash differ.
 pub routine main() -> void {
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   val root = http_routing.root();
   val one = http_routing.path("/p", arr[http_routing.literal("p")]);
   val trailing = http_routing.path("/p/", arr[

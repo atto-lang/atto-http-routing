@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Wildcard captures must preserve zero-length and multi-segment boundaries.
 pub routine main() -> void {
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   val pattern = http_routing.path("/files/*tail", arr[
     http_routing.literal("files"),
     http_routing.wildcard("tail")

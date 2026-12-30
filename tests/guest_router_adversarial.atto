@@ -26,7 +26,7 @@ pub routine main() -> void {
   ]);
 
   // R01: same trie built in forward/reverse registration order.
-  val forward = http_routing.builder();
+  val mut forward = http_routing.builder();
   expect(forward.get(borrow! fixed, 101).is_ok());
   expect(forward.get(borrow! parameter, 102).is_ok());
   expect(forward.get(borrow! tail, 103).is_ok());
@@ -34,7 +34,7 @@ pub routine main() -> void {
   expect(forward.get(borrow! edit, 105).is_ok());
   expect(forward.post(borrow! parameter, 106).is_ok());
 
-  val reverse = http_routing.builder();
+  val mut reverse = http_routing.builder();
   expect(reverse.post(borrow! parameter, 106).is_ok());
   expect(reverse.get(borrow! edit, 105).is_ok());
   expect(reverse.get(borrow! detail, 104).is_ok());
@@ -76,7 +76,7 @@ pub routine main() -> void {
   expect(older.resolve("GET", http_routing.request_path(arr["absent"])).is_not_found());
 
   // Explicit HEAD/OPTIONS beat automatic fallback/synthesis.
-  val explicit_methods = http_routing.builder();
+  val mut explicit_methods = http_routing.builder();
   expect(explicit_methods.get(borrow! fixed, 401).is_ok());
   expect(explicit_methods.head(borrow! fixed, 402).is_ok());
   expect(explicit_methods.options(borrow! fixed, 403).is_ok());
@@ -91,7 +91,7 @@ pub routine main() -> void {
   expect(explicit_options.handler_id == 403 && !explicit_options.is_automatic_options());
 
   // Bounded search exhaustion and path length are distinct from not-found.
-  val bounded_builder = http_routing.builder();
+  val mut bounded_builder = http_routing.builder();
   expect(bounded_builder.set_limits(2, 2).is_ok());
   expect(bounded_builder.get(borrow! fixed, 450).is_ok());
   val bounded_router = bounded_builder.build();
@@ -167,7 +167,7 @@ pub routine main() -> void {
   // Raw %2F -> segment "/", raw %252F -> segment "%2F".
   // A literal "%GG" could come from valid raw "%25GG"; raw "%GG" MUST be
   // rejected by the adapter before this router (not distinguishable here).
-  val escaped = http_routing.builder();
+  val mut escaped = http_routing.builder();
   val slash_segment = http_routing.path("/esc/<slash>", arr[
     http_routing.literal("esc"), http_routing.literal("/")
   ]);
@@ -199,7 +199,7 @@ pub routine main() -> void {
   // R09: PR #25 reconciliation. A Decision is not a transferable capability:
   // an identical endpoint slot/template from a foreign router cannot read
   // captures/Allow when the handler metadata differs.
-  val foreign_builder = http_routing.builder();
+  val mut foreign_builder = http_routing.builder();
   expect(foreign_builder.get(borrow! fixed, 991).is_ok());
   expect(foreign_builder.get(borrow! parameter, 992).is_ok());
   val foreign_router = foreign_builder.build();
@@ -243,7 +243,7 @@ pub routine main() -> void {
     http_routing.literal("required"), http_routing.wildcard("rest")
   ]);
 
-  val required_builder = http_routing.builder();
+  val mut required_builder = http_routing.builder();
   expect(required_builder.get(borrow! required, 601).is_ok());
   expect(required_builder.get(borrow! required_tail, 602).is_ok());
   val param_only = required_builder.build();

@@ -8,7 +8,7 @@ pub routine main() -> void {
   val admin = http_routing.path("/api/admin", arr[
     http_routing.literal("api"), http_routing.literal("admin")
   ]);
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   stdio.println(builder.get(borrow! dynamic, 101).is_ok());
   stdio.println(builder.post(borrow! admin, 102).is_ok());
   val router = builder.build();

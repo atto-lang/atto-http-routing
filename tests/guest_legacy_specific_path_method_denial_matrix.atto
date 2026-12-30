@@ -3,7 +3,7 @@ import module http_routing from "../src/http_routing";
 // Method mismatch on a specific literal path must not fall through to a
 // parameter route, while genuine longer paths may use a wildcard fallback.
 pub routine main() -> void {
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   val literal = http_routing.path("/items/new", arr[
     http_routing.literal("items"), http_routing.literal("new")
   ]);

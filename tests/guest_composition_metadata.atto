@@ -6,7 +6,7 @@ pub routine main() -> void {
   val composed = prefix.concat("/api/{item}", borrow! suffix);
   stdio.println(composed.is_valid());
   stdio.println(composed.size() == 2);
-  val b = http_routing.builder();
+  val mut b = http_routing.builder();
   stdio.println(b.get(borrow! composed, 101, 201, 301, "api.read").is_ok());
   val original = b.build();
   val match_one = original.resolve("GET", http_routing.request_path(arr["api", "book"]));

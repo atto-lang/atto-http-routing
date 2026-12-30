@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 pub routine main() -> void {
   val endpoint = http_routing.path("/method", arr[http_routing.literal("method")]);
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   stdio.println(builder.route("GET", borrow! endpoint, 11).is_ok());
   stdio.println(builder.route("M-SEARCH", borrow! endpoint, 12).is_ok());
   stdio.println(builder.route("A+B", borrow! endpoint, 13).is_ok());

@@ -2,7 +2,7 @@ import module http_routing from "../src/http_routing";
 
 // Path, search budget and invalid registration must fail closed.
 pub routine main() -> void {
-  val builder = http_routing.builder();
+  val mut builder = http_routing.builder();
   stdio.println(builder.set_limits(2, 64).is_ok());
   val route = http_routing.path("/r/x", arr[
     http_routing.literal("r"),
