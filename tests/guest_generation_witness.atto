@@ -5,19 +5,19 @@ import module http_routing from "../src/http_routing";
 // replacement snapshots. A passing fixture does NOT prove runtime-minted
 // supervisor/tenant authority, revocation, or cross-isolate safety.
 pub routine main() -> void {
-  val route = http_routing.path("/users/{id}", Array.of(
+  val http_routing.PathPattern route = http_routing.path("/users/{id}", Array.of(
     http_routing.literal("users"),
     http_routing.param("id")
   ));
 
-  val first_builder = http_routing.builder();
-  val second_builder = http_routing.builder();
+  val mut http_routing.RouterBuilder first_builder = http_routing.builder();
+  val mut http_routing.RouterBuilder second_builder = http_routing.builder();
   stdio.println(first_builder.get(borrow! route, 700).is_ok());
   stdio.println(second_builder.get(borrow! route, 700).is_ok());
 
-  val first_router = first_builder.build();
-  val second_router = second_builder.build();
-  val decision_from_first = first_router.resolve(
+  val http_routing.Router first_router = first_builder.build();
+  val http_routing.Router second_router = second_builder.build();
+  val http_routing.Decision decision_from_first = first_router.resolve(
     "GET", http_routing.request_path(Array.of("users", "42"))
   );
 

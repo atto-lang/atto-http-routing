@@ -27,12 +27,12 @@ define pub module http_routing as
 
   // Segment kinds are deliberately numeric and private to the implementation:
   // 0 = static literal, 1 = named parameter, 2 = terminal wildcard.
-  define class PathSegment as
+  pub define class PathSegment as
     pub val int kind;
     pub val String value;
   end
 
-  define class PathPattern as
+  pub define class PathPattern as
     val String template_value;
     val Array<PathSegment> segments_value;
 
@@ -136,7 +136,7 @@ define pub module http_routing as
     }
   end
 
-  define class RequestPath as
+  pub define class RequestPath as
     val Array<String> segments_value;
 
     pub copy() -> RequestPath {
@@ -155,7 +155,7 @@ define pub module http_routing as
   end
 
   // A capture is a zero-copy view over the request path.
-  define class PathCapture as
+  pub define class PathCapture as
     val RequestPath path_value;
     val int start_index;
     val int count_value;
@@ -224,7 +224,7 @@ define pub module http_routing as
   // 3 = automatic OPTIONS
   // 4 = routing limit exceeded
   // 5 = invalid request method
-  define class Decision as
+  pub define class Decision as
     pub val int kind;
     pub val int endpoint_index;
     pub val int target_index;
@@ -344,7 +344,7 @@ define pub module http_routing as
     pub let int remaining;
   end
 
-  define class RouterBuilder as
+  pub define class RouterBuilder as
     val mut Array<BuildNode> nodes = new Array<BuildNode>();
     val mut Array<BuildEndpoint> endpoints = new Array<BuildEndpoint>();
     let bool automatic_head_value = true;
@@ -651,7 +651,7 @@ define pub module http_routing as
     }
   end
 
-  define class Router as
+  pub define class Router as
     val Array<int> node_static_start;
     val Array<int> node_static_count;
     val Array<int> node_param_child;
