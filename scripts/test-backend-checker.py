@@ -42,6 +42,7 @@ class BackendChecks(unittest.TestCase):
     def test_precise_current_llvm_boundaries(self):
         for prefix in ("oreslang-llvmc: scalar local requires an explicit ': int' or ': bool' type at byte ",
                        'oreslang-llvmc: native branch-local class owner requires destructor/drop lowering at byte ',
+                       'oreslang-llvmc: native public module wrapper is not supported in the i64 subset at byte ',
                        'oreslang-llvmc: final class field requires declaration-site initializer at byte '):
             for suffix in ('200', '200 [file: router_semantics.ores]', '200 [file: router_semantics.atto]'):
                 self.contract['llvm']['rejection_probes'][0]['diagnostic']=prefix+suffix

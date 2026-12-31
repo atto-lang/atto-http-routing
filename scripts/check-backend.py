@@ -16,6 +16,7 @@ UNSUPPORTED_BOUNDARIES = (
     r'oreslang-llvmc: final class field requires declaration-site initializer' + _AT,
     r"oreslang-llvmc: scalar local requires an explicit ': int' or ': bool' type" + _AT,
     r'oreslang-llvmc: native branch-local class owner requires destructor/drop lowering' + _AT,
+    r'oreslang-llvmc: native public module wrapper is not supported in the i64 subset' + _AT,
 )
 
 def git(directory, *args):

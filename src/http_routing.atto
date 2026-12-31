@@ -154,7 +154,8 @@ define pub module http_routing as
     }
   end
 
-  // A capture is a zero-copy view over the request path.
+  // A capture is a window into its own copy of the request path, so it stays
+  // valid independently of the Decision and the router that produced it.
   pub define class PathCapture as
     val RequestPath path_value;
     val int start_index;
@@ -209,6 +210,12 @@ define pub module http_routing as
     pub target_at(int index) -> RouteTarget {
       val target = self.targets_value.get(index);
       return new RouteTarget(target.method, target.handler_id, target.pipeline_id, target.contract_id, target.operation_id);
+    }
+
+    // Method scans run on every dispatch. Read only the method text instead
+    // of building a full target snapshot for each comparison.
+    pub method_at(int index) -> String {
+      return self.targets_value.get(index).method;
     }
   end
 
@@ -266,6 +273,9 @@ define pub module http_routing as
     }
 
     // This is only an inspection fence. No runtime bearer authority is minted.
+    // It is `pub` only because Router is a different class; the witness type is
+    // not exported and no public member returns one, so callers cannot supply
+    // the argument. They use Router's capture and Allow methods instead.
     pub from_generation(borrow! Shared<RouterGenerationWitness> expected) -> bool {
       return self.generation_witness is expected;
     }
@@ -762,20 +772,20 @@ define pub module http_routing as
 
     target_for_method(borrow! Endpoint endpoint, String method_value) -> int {
       for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
-        if endpoint.target_at(index).method eq method_value do
+        if endpoint.method_at(index) eq method_value do
           return index;
         fi
       }
 
       for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
-        if endpoint.target_at(index).method eq "*" do
+        if endpoint.method_at(index) eq "*" do
           return index;
         fi
       }
 
       if method_value eq "HEAD" && self.automatic_head_value do
         for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
-          if endpoint.target_at(index).method eq "GET" do
+          if endpoint.method_at(index) eq "GET" do
             return index;
           fi
         }
@@ -786,7 +796,7 @@ define pub module http_routing as
 
     has_method(borrow! Endpoint endpoint, String method_value) -> bool {
       for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
-        if endpoint.target_at(index).method eq method_value do
+        if endpoint.method_at(index) eq method_value do
           return true;
         fi
       }
@@ -954,10 +964,13 @@ define pub module http_routing as
       fi
 
       val Endpoint endpoint = self.endpoints.get(accepted_index);
+      // Both getters return owned copies. Take each snapshot once, outside
+      // the segment loop.
+      val PathPattern pattern = endpoint.pattern();
       let int request_index = 0;
 
-      for (let int pattern_index = 0; pattern_index < endpoint.pattern().size(); set pattern_index <- pattern_index + 1) {
-        val PathSegment segment = endpoint.pattern().segment_at(pattern_index);
+      for (let int pattern_index = 0; pattern_index < pattern.size(); set pattern_index <- pattern_index + 1) {
+        val PathSegment segment = pattern.segment_at(pattern_index);
 
         if segment.kind == 0 do
           set request_index <- request_index + 1;
@@ -968,13 +981,11 @@ define pub module http_routing as
           set request_index <- request_index + 1;
         else
           if segment.value eq name do
-            return Some(new PathCapture(
-              decision.path(),
-              request_index,
-              decision.path().size() - request_index
-            ));
+            val RequestPath captured_path = decision.path();
+            val int captured_count = captured_path.size() - request_index;
+            return Some(new PathCapture(take! captured_path, request_index, captured_count));
           fi
-          set request_index <- decision.path().size();
+          // A wildcard is always the final segment, so no index is needed.
         fi
       }
 
@@ -1017,7 +1028,7 @@ define pub module http_routing as
 
       val Endpoint endpoint = self.endpoints.get(accepted_index);
       if requested_index < endpoint.target_count() do
-        return Some(endpoint.target_at(requested_index).method);
+        return Some(endpoint.method_at(requested_index));
       fi
 
       let int synthetic_index = endpoint.target_count();

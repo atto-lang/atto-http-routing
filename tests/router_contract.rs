@@ -125,7 +125,7 @@ fn string_keys_use_atto_value_equality_not_identity() {
         "self.static_names.get(index) eq literal_value",
         "self.static_literals.get(edge_index) eq segment",
         "self.targets_value.get(index).method eq method_value",
-        "endpoint.target_at(index).method eq method_value",
+        "endpoint.method_at(index) eq method_value",
         "method_value eq \"HEAD\"",
         "method_value eq \"OPTIONS\"",
         "self.nodes[node_index].param_name neq segment.value",
@@ -146,6 +146,27 @@ fn string_keys_use_atto_value_equality_not_identity() {
         assert!(!source.contains(prohibited),
             "string identity operator used where value equality is required: {prohibited}");
     }
+}
+
+#[test]
+fn owned_getters_are_not_called_inside_dispatch_or_capture_loops() {
+    let source = fs::read_to_string(root().join("src/http_routing.atto"))
+        .expect("read native Atto router");
+    // pattern() and path() copy every segment and target_at() builds a full
+    // target. Calling them per segment or per comparison makes one capture
+    // quadratic in the pattern length and allocates on every method check.
+    assert!(!source.contains("endpoint.pattern()."),
+        "bind the owned pattern snapshot once instead of copying it per use");
+    assert!(!source.contains("decision.path()."),
+        "bind the owned request path once instead of copying it per use");
+    assert!(!source.contains("target_at(index).method"),
+        "method comparisons must not build a full target snapshot");
+    let capture = source.split("pub capture(").nth(1).expect("capture method")
+        .split("pub capture_one(").next().expect("end of capture method");
+    let before_loop = capture.split("for (").next().expect("capture prologue");
+    assert_eq!(before_loop.matches("endpoint.pattern()").count(), 1);
+    assert_eq!(capture.matches("endpoint.pattern()").count(), 1,
+        "capture must copy the pattern exactly once, before its loop");
 }
 
 #[test]
