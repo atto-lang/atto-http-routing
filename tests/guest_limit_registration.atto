@@ -5,20 +5,20 @@ pub routine main() -> void {
   stdio.println(b.set_limits(0, 32).is_err());
   stdio.println(b.set_limits(2, 0).is_err());
   stdio.println(b.set_limits(2, 32).is_ok());
-  val short_route = http_routing.path("/a/b", arr[
+  val short_route = http_routing.path("/a/b", Array.of(
     http_routing.literal("a"), http_routing.literal("b")
-  ]);
-  val long_route = http_routing.path("/a/b/c", arr[
+  ));
+  val long_route = http_routing.path("/a/b/c", Array.of(
     http_routing.literal("a"), http_routing.literal("b"), http_routing.literal("c")
-  ]);
-  stdio.println(b.get(long_route, 11).is_err());
-  stdio.println(b.get(short_route, 12).is_ok());
+  ));
+  stdio.println(b.get(borrow! long_route, 11).is_err());
+  stdio.println(b.get(borrow! short_route, 12).is_ok());
   stdio.println(b.set_limits(1, 32).is_err());
-  stdio.println(b.get(short_route, 13).is_err());
+  stdio.println(b.get(borrow! short_route, 13).is_err());
   val router = b.build();
   stdio.println(router.route_count() == 1);
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["a", "b"])).handler_id == 12);
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["a", "b", "c"])).is_limit_exceeded());
-  stdio.println(router.resolve("GET", http_routing.request_path(arr["a"])).is_not_found());
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("a", "b"))).handler_id == 12);
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("a", "b", "c"))).is_limit_exceeded());
+  stdio.println(router.resolve("GET", http_routing.request_path(Array.of("a"))).is_not_found());
   return;
 }

@@ -19,17 +19,22 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      # Both compilers target Java 25 with the matching Truffle runtime.
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with:
+          version: '25.3'
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ github.token }}
       - name: Build and execute real compiler guests
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           COMPILER_PROFILE: ${{ matrix.compiler }}
-          CANDIDATE_SHA: b02efee4c036557278284ca444655e19cd0adc64
+          CANDIDATE_SHA: 9724f606896a7502b014bc5f1256acfc1817f9ad
         run: |
           set -euo pipefail
           bash scripts/verify_ci_checkout_head.sh
-          export JAVA_HOME="${JAVA_HOME_21_X64:?JDK 21 required}"
-          export PATH="$JAVA_HOME/bin:$PATH"
           java -version
           compiler_sha="$(tr -d '[:space:]' < SOURCE_REF)"
           if [[ "$COMPILER_PROFILE" == candidate-atto-main ]]; then compiler_sha="$CANDIDATE_SHA"; fi

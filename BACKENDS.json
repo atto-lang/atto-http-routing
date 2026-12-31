@@ -10,11 +10,11 @@
     "rejection_probes": [
       {
         "path": "tests/router_semantics.atto",
-        "diagnostic": "oreslang-llvmc: scalar local requires an explicit ': int' or ': bool' type at byte 200 [file: router_semantics.atto]"
+        "diagnostic": "oreslang-llvmc: scalar local requires an explicit ': int' or ': bool' type at byte 204 [file: router_semantics.atto]"
       },
       {
         "path": "src/http_routing.atto",
-        "diagnostic": "oreslang-llvmc: expected 'rt' at byte 9639 [file: http_routing.atto]"
+        "diagnostic": "oreslang-llvmc: native public module wrapper is not supported in the i64 subset at byte 372 [file: http_routing.atto]"
       }
     ]
   }

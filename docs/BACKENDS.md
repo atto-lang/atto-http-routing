@@ -21,8 +21,10 @@ are ignored by the compiler repository. Rebuild after changing the compiler
 revision; source provenance alone cannot prove a previously built binary matches.
 The bundled launcher is the default; compiler overrides are trusted caller input.
 
-The pinned parser accepts `rt borrow`, not the `ft borrow` spelling shown in some
-newer runtime documentation. These packages use the executable parser contract.
+`SOURCE_REF` is `f92dae72`, from
+[Java #4021](https://github.com/atto-lang/atto-source.java/pull/4021). It is not on
+the compiler's `main`. Spin pins the same commit, so one compiler checkout runs both
+suites. Move the pin to a `main` commit once that pull request has merged.
 
 The native Oreslang semantic/integration suite passes at the pinned Java revision.
 This is JVM execution evidence; it does not certify Graal native-image builds,

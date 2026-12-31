@@ -1,20 +1,38 @@
-// Transport-neutral HTTP routing for Oreslang.
+// Transport-neutral HTTP routing for AttoLang.
 //
 // The core router owns route compilation and dispatch semantics. Socket/HTTP
 // adapters own raw request parsing and supply an uppercase method plus decoded
-// path segments. This keeps the routing table pure Oreslang, AOT-friendly,
+// path segments. This keeps the routing table pure AttoLang, AOT-friendly,
 // actor-safe, and independent of Java/host authority.
 
-define module http_routing as
+namespace routing;
+
+define pub module http_routing as
+
+  // Registration and dispatch share one canonical uppercase HTTP token check.
+  fnc canonical_method(String method_value) -> bool {
+    if method_value eq "" do return false; fi
+    let String remaining = method_value;
+    for (const allowed of Array.of(
+      "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+      "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+      "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+      "!", "#", "$", "%", "&", "'", "*", "+", "-", ".", "^", "_",
+      "`", "|", "~"
+    )) {
+      set remaining <- remaining.replace_literal(allowed, "");
+    }
+    return remaining eq "";
+  }
 
   // Segment kinds are deliberately numeric and private to the implementation:
   // 0 = static literal, 1 = named parameter, 2 = terminal wildcard.
-  define class PathSegment as
+  pub define class PathSegment as
     pub val int kind;
     pub val String value;
   end
 
-  define class PathPattern as
+  pub define class PathPattern as
     val String template_value;
     val Array<PathSegment> segments_value;
 
@@ -27,68 +45,72 @@ define module http_routing as
     }
 
     pub segment_at(int index) -> PathSegment {
-      return self.segments_value.get(index);
+      val segment = self.segments_value.get(index);
+      return new PathSegment(segment.kind, segment.value);
     }
 
     pub copy() -> PathPattern {
-      let mut Array<PathSegment> copied = new Array<PathSegment>();
+      val Array<PathSegment> copied = new Array<PathSegment>();
       for (const segment of self.segments_value) {
         copied.add(new PathSegment(segment.kind, segment.value));
       }
-      return new PathPattern(self.template_value, copied);
+      return new PathPattern(self.template_value, take! copied);
     }
 
     pub is_valid() -> bool {
-      for (let int index = 0; index < self.segments_value.size; index = index + 1) {
+      for (let int index = 0; index < self.segments_value.size; set index <- index + 1) {
         val PathSegment segment = self.segments_value.get(index);
 
-        if segment.kind < 0 || segment.kind > 2; then
+        if segment.kind < 0 || segment.kind > 2 do
           return false;
         fi
 
-        if segment.kind == 1 || segment.kind == 2; then
-          if segment.value eq ""; then
+        if segment.kind == 1 || segment.kind == 2 do
+          if segment.value eq "" do
             return false;
           fi
 
           // Capture names are registration metadata, not URL contents.
           // Reject invalid names before any mutable trie construction. Keep
           // ASCII snake_case to avoid ambiguous keys between adapters.
-          // This is a character-set gate; the full 64-byte bound awaits a
-          // portable String byte-length contract on every Atto backend.
+          // The ASCII gate below makes the String scalar count equal to its
+          // UTF-8 byte count. Reject oversized registration metadata early.
+          if segment.value.length > 64 do
+            return false;
+          fi
           let bool starts_lowercase = false;
-          for (const first of arr[
+          for (const first of Array.of(
             "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
             "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
-          ]) {
-            if segment.value.starts_with(first); then
-              starts_lowercase = true;
+          )) {
+            if segment.value.starts_with(first) do
+              set starts_lowercase <- true;
             fi
           }
-          if !starts_lowercase; then
+          if !starts_lowercase do
             return false;
           fi
 
           let String remaining = segment.value;
-          for (const allowed of arr[
+          for (const allowed of Array.of(
             "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
             "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
             "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "_"
-          ]) {
-            remaining = remaining.replace_literal(allowed, "");
+          )) {
+            set remaining <- remaining.replace_literal(allowed, "");
           }
-          if remaining neq ""; then
+          if remaining neq "" do
             return false;
           fi
 
-          for (let int earlier = 0; earlier < index; earlier = earlier + 1) {
+          for (let int earlier = 0; earlier < index; set earlier <- earlier + 1) {
             val PathSegment previous = self.segments_value.get(earlier);
-            if (previous.kind == 1 || previous.kind == 2) && previous.value eq segment.value; then
+            if (previous.kind == 1 || previous.kind == 2) && previous.value eq segment.value do
               return false;
             fi
           }
 
-          if segment.kind == 2 && index != self.segments_value.size - 1; then
+          if segment.kind == 2 && index != self.segments_value.size - 1 do
             return false;
           fi
         fi
@@ -97,11 +119,10 @@ define module http_routing as
       return true;
     }
 
-    // Scope/group composition stays explicit because current Oreslang does not
-    // yet expose a general String concatenation/splitting standard-library
-    // contract. The caller supplies the canonical combined route template.
-    pub concat(String combined_template, PathPattern suffix) -> PathPattern {
-      let mut Array<PathSegment> combined = new Array<PathSegment>();
+    // The caller supplies the canonical combined route template. Segment
+    // composition preserves the already-decoded capture and literal metadata.
+    pub concat(String combined_template, borrow! PathPattern suffix) -> PathPattern {
+      val Array<PathSegment> combined = new Array<PathSegment>();
 
       for (const segment of self.segments_value) {
         combined.add(new PathSegment(segment.kind, segment.value));
@@ -111,17 +132,17 @@ define module http_routing as
         combined.add(new PathSegment(segment.kind, segment.value));
       }
 
-      return new PathPattern(combined_template, combined);
+      return new PathPattern(combined_template, take! combined);
     }
   end
 
-  define class RequestPath as
+  pub define class RequestPath as
     val Array<String> segments_value;
 
     pub copy() -> RequestPath {
       val Array<String> copied = new Array<String>();
       for (const segment of self.segments_value) { copied.add(segment); }
-      return new RequestPath(copied);
+      return new RequestPath(take! copied);
     }
 
     pub size() -> int {
@@ -133,8 +154,9 @@ define module http_routing as
     }
   end
 
-  // A capture is a zero-copy view over the request path.
-  define class PathCapture as
+  // A capture is a window into its own copy of the request path, so it stays
+  // valid independently of the Decision and the router that produced it.
+  pub define class PathCapture as
     val RequestPath path_value;
     val int start_index;
     val int count_value;
@@ -144,14 +166,14 @@ define module http_routing as
     }
 
     pub at(int offset) -> Option<String> {
-      if offset < 0 || offset >= self.count_value; then
+      if offset < 0 || offset >= self.count_value do
         return None;
       fi
       return Some(self.path_value.segment_at(self.start_index + offset));
     }
 
     pub one() -> Option<String> {
-      if self.count_value != 1; then
+      if self.count_value != 1 do
         return None;
       fi
       return Some(self.path_value.segment_at(self.start_index));
@@ -178,7 +200,7 @@ define module http_routing as
     }
 
     pub pattern() -> PathPattern {
-      return self.pattern_value;
+      return self.pattern_value.copy();
     }
 
     pub target_count() -> int {
@@ -186,13 +208,20 @@ define module http_routing as
     }
 
     pub target_at(int index) -> RouteTarget {
-      return self.targets_value.get(index);
+      val target = self.targets_value.get(index);
+      return new RouteTarget(target.method, target.handler_id, target.pipeline_id, target.contract_id, target.operation_id);
+    }
+
+    // Method scans run on every dispatch. Read only the method text instead
+    // of building a full target snapshot for each comparison.
+    pub method_at(int index) -> String {
+      return self.targets_value.get(index).method;
     }
   end
 
   // Private same-runtime snapshot identity, not an actor/supervisor capability.
   define class RouterGenerationWitness as
-    val int marker;
+    final int marker = 0;
   end
 
   // Decision kinds:
@@ -202,7 +231,7 @@ define module http_routing as
   // 3 = automatic OPTIONS
   // 4 = routing limit exceeded
   // 5 = invalid request method
-  define class Decision as
+  pub define class Decision as
     pub val int kind;
     pub val int endpoint_index;
     pub val int target_index;
@@ -213,7 +242,7 @@ define module http_routing as
     pub val String route_template;
     pub val bool suppress_body;
     val RequestPath path_value;
-    val RouterGenerationWitness generation_witness;
+    val Shared<RouterGenerationWitness> generation_witness;
 
     pub is_match() -> bool {
       return self.kind == 0;
@@ -240,11 +269,14 @@ define module http_routing as
     }
 
     pub path() -> RequestPath {
-      return self.path_value;
+      return self.path_value.copy();
     }
 
     // This is only an inspection fence. No runtime bearer authority is minted.
-    pub from_generation(RouterGenerationWitness expected) -> bool {
+    // It is `pub` only because Router is a different class; the witness type is
+    // not exported and no public member returns one, so callers cannot supply
+    // the argument. They use Router's capture and Allow methods instead.
+    pub from_generation(borrow! Shared<RouterGenerationWitness> expected) -> bool {
       return self.generation_witness is expected;
     }
   end
@@ -253,8 +285,8 @@ define module http_routing as
   // are registered. RouterBuilder.build() compiles it into a flat immutable
   // structure-of-arrays table used by request dispatch.
   define class BuildNode as
-    pub let mut Array<String> static_names = new Array<String>();
-    pub let mut Array<int> static_children = new Array<int>();
+    pub val mut Array<String> static_names = new Array<String>();
+    pub val mut Array<int> static_children = new Array<int>();
     pub let int param_child = -1;
     pub let String param_name = "";
     pub let int wildcard_child = -1;
@@ -262,8 +294,8 @@ define module http_routing as
     pub let int endpoint_index = -1;
 
     pub child_for_literal(String literal_value) -> int {
-      for (let int index = 0; index < self.static_names.size; index = index + 1) {
-        if self.static_names.get(index) eq literal_value; then
+      for (let int index = 0; index < self.static_names.size; set index <- index + 1) {
+        if self.static_names.get(index) eq literal_value do
           return self.static_children.get(index);
         fi
       }
@@ -279,7 +311,7 @@ define module http_routing as
 
   define class BuildEndpoint as
     val PathPattern pattern_value;
-    let mut Array<RouteTarget> targets_value = new Array<RouteTarget>();
+    val mut Array<RouteTarget> targets_value = new Array<RouteTarget>();
 
     pub template() -> String {
       return self.pattern_value.template();
@@ -290,21 +322,21 @@ define module http_routing as
     }
 
     pub find_method(String method_value) -> int {
-      for (let int index = 0; index < self.targets_value.size; index = index + 1) {
-        if self.targets_value.get(index).method eq method_value; then
+      for (let int index = 0; index < self.targets_value.size; set index <- index + 1) {
+        if self.targets_value.get(index).method eq method_value do
           return index;
         fi
       }
       return -1;
     }
 
-    pub add_target(mut self)(RouteTarget target): void {
-      self.targets_value.add(target);
+    pub add_target(mut self)(take! RouteTarget target): void {
+      self.targets_value.add(take! target);
       return;
     }
 
     pub freeze() -> Endpoint {
-      let mut Array<RouteTarget> copied = new Array<RouteTarget>();
+      val Array<RouteTarget> copied = new Array<RouteTarget>();
       for (const target of self.targets_value) {
         copied.add(new RouteTarget(
           target.method,
@@ -314,7 +346,7 @@ define module http_routing as
           target.operation_id
         ));
       }
-      return new Endpoint(self.pattern_value.copy(), copied);
+      return new Endpoint(self.pattern_value.copy(), take! copied);
     }
   end
 
@@ -322,33 +354,17 @@ define module http_routing as
     pub let int remaining;
   end
 
-  define class RouterBuilder as
-    let mut Array<BuildNode> nodes = new Array<BuildNode>();
-    let mut Array<BuildEndpoint> endpoints = new Array<BuildEndpoint>();
+  pub define class RouterBuilder as
+    val mut Array<BuildNode> nodes = new Array<BuildNode>();
+    val mut Array<BuildEndpoint> endpoints = new Array<BuildEndpoint>();
     let bool automatic_head_value = true;
     let bool automatic_options_value = true;
     let int max_segments_value = 128;
     let int max_match_steps_value = 4096;
 
-    // Registration-time guard. Only uppercase ASCII HTTP tchar tokens may
-    // flow into Allow; keep hot-path resolution allocation-free.
-    canonical_method(String method_value) -> bool {
-      if method_value eq ""; then return false; fi
-      let String remaining = method_value;
-      for (const allowed of arr[
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-        "!", "#", "$", "%", "&", "'", "*", "+", "-", ".", "^", "_",
-        "`", "|", "~"
-      ]) {
-        remaining = remaining.replace_literal(allowed, "");
-      }
-      return remaining eq "";
-    }
 
     ensure_root(mut self)(): void {
-      if self.nodes.size == 0; then
+      if self.nodes.size == 0 do
         self.nodes.add(new BuildNode());
       fi
       return;
@@ -360,75 +376,87 @@ define module http_routing as
     }
 
     pub set_automatic_head(mut self)(bool enabled): void {
-      self.automatic_head_value = enabled;
+      set self.automatic_head_value <- enabled;
       return;
     }
 
     pub set_automatic_options(mut self)(bool enabled): void {
-      self.automatic_options_value = enabled;
+      set self.automatic_options_value <- enabled;
       return;
     }
 
     pub set_limits(mut self)(int max_segments, int max_match_steps) -> Result<bool, String> {
-      if max_segments <= 0; then
+      if max_segments <= 0 do
         return Err("max_segments must be positive");
       fi
-      if max_match_steps <= 0; then
+      if max_match_steps <= 0 do
         return Err("max_match_steps must be positive");
       fi
       // Absolute admission ceilings: caller-configured limits may be stricter
       // but cannot disable bounded validation and bounded trie backtracking.
-      if max_segments > 128; then
+      if max_segments > 128 do
         return Err("max_segments exceeds hard cap of 128");
       fi
-      if max_match_steps > 16384; then
+      if max_match_steps > 16384 do
         return Err("max_match_steps exceeds hard cap of 16384");
       fi
       for (const endpoint of self.endpoints) {
-        if endpoint.size() > max_segments; then
+        if endpoint.size() > max_segments do
           return Err("max_segments is smaller than an already registered route");
         fi
       }
 
-      self.max_segments_value = max_segments;
-      self.max_match_steps_value = max_match_steps;
+      set self.max_segments_value <- max_segments;
+      set self.max_match_steps_value <- max_match_steps;
       return Ok(true);
     }
 
     // Returns the child node for one pattern segment, creating it when
     // absent: -1 for a conflicting parameter name, -2 for a conflicting
     // wildcard name at the same position.
-    advance(mut self)(int node_index, PathSegment segment) -> int {
-      let mut BuildNode current = self.nodes.get(node_index);
-      if segment.kind == 0; then
-        let int child_index = current.child_for_literal(segment.value);
-        if child_index < 0; then
-          child_index = self.new_node();
+    advance(mut self)(int node_index, borrow! PathSegment segment) -> int {
+      // Read only the index before growing nodes. A growth may relocate the
+      // backing array, so acquire the exclusive element loan after growth.
+      if segment.kind == 0 do
+        let int child_index = self.nodes[node_index].child_for_literal(segment.value);
+        if child_index < 0 do
+          set child_index <- self.new_node();
+          val current = borrow! mut self.nodes[node_index];
           current.add_literal(segment.value, child_index);
         fi
         return child_index;
       fi
-      if segment.kind == 1; then
-        if current.param_child < 0; then
-          current.param_child = self.new_node();
-          current.param_name = segment.value;
-        elif current.param_name neq segment.value; then
+      if segment.kind == 1 do
+        val int previous = self.nodes[node_index].param_child;
+        if previous < 0 do
+          val int child_index = self.new_node();
+          val current = borrow! mut self.nodes[node_index];
+          set current.param_child <- child_index;
+          set current.param_name <- segment.value;
+          return child_index;
+        fi
+        if self.nodes[node_index].param_name neq segment.value do
           return -1;
         fi
-        return current.param_child;
+        return previous;
       fi
-      if current.wildcard_child < 0; then
-        current.wildcard_child = self.new_node();
-        current.wildcard_name = segment.value;
-      elif current.wildcard_name neq segment.value; then
+      val int previous = self.nodes[node_index].wildcard_child;
+      if previous < 0 do
+        val int child_index = self.new_node();
+        val current = borrow! mut self.nodes[node_index];
+        set current.wildcard_child <- child_index;
+        set current.wildcard_name <- segment.value;
+        return child_index;
+      fi
+      if self.nodes[node_index].wildcard_name neq segment.value do
         return -2;
       fi
-      return current.wildcard_child;
+      return previous;
     }
 
     pub route(mut self)(
       String method_value,
-      PathPattern pattern,
+      borrow! PathPattern pattern,
       int handler_id
     ) -> Result<bool, String> {
       return self.route(method_value, pattern, handler_id, -1, -1, "");
@@ -436,28 +464,28 @@ define module http_routing as
 
     pub route(mut self)(
       String method_value,
-      PathPattern pattern,
+      borrow! PathPattern pattern,
       int handler_id,
       int pipeline_id,
       int contract_id,
       String operation_id
     ) -> Result<bool, String> {
-      if method_value eq ""; then
+      if method_value eq "" do
         return Err("HTTP method must not be empty");
       fi
-      if !self.canonical_method(method_value); then
+      if !canonical_method(method_value) do
         return Err("HTTP method must be a canonical uppercase HTTP token");
       fi
-      if handler_id < 0; then
+      if handler_id < 0 do
         return Err("handler_id must be non-negative");
       fi
       // Apply the cheap absolute bound BEFORE PathPattern.is_valid()'s
       // duplicate-name scan; malformed giant patterns must not force an
       // unbounded quadratic registration preflight.
-      if pattern.size() > self.max_segments_value; then
+      if pattern.size() > self.max_segments_value do
         return Err("route pattern exceeds max_segments");
       fi
-      if !pattern.is_valid(); then
+      if !pattern.is_valid() do
         return Err("invalid route pattern");
       fi
 
@@ -465,38 +493,38 @@ define module http_routing as
       // Once an edge is missing, no descendant exists in the current trie.
       // Snapshot the traversal index only; the commit phase below is unchanged.
       let int existing_node_index = -1;
-      if self.nodes.size > 0; then
-        existing_node_index = 0;
+      if self.nodes.size > 0 do
+        set existing_node_index <- 0;
       fi
 
-      for (let int segment_index = 0; segment_index < pattern.size(); segment_index = segment_index + 1) {
-        if existing_node_index >= 0; then
+      for (let int segment_index = 0; segment_index < pattern.size(); set segment_index <- segment_index + 1) {
+        if existing_node_index >= 0 do
           val BuildNode existing = self.nodes.get(existing_node_index);
           val PathSegment candidate = pattern.segment_at(segment_index);
-          if candidate.kind == 0; then
-            existing_node_index = existing.child_for_literal(candidate.value);
-          elif candidate.kind == 1; then
-            if existing.param_child >= 0 && existing.param_name neq candidate.value; then
+          if candidate.kind == 0 do
+            set existing_node_index <- existing.child_for_literal(candidate.value);
+          elif candidate.kind == 1 do
+            if existing.param_child >= 0 && existing.param_name neq candidate.value do
               return Err("conflicting parameter name at the same route position");
             fi
-            existing_node_index = existing.param_child;
+            set existing_node_index <- existing.param_child;
           else
-            if existing.wildcard_child >= 0 && existing.wildcard_name neq candidate.value; then
+            if existing.wildcard_child >= 0 && existing.wildcard_name neq candidate.value do
               return Err("conflicting wildcard name at the same route position");
             fi
-            existing_node_index = existing.wildcard_child;
+            set existing_node_index <- existing.wildcard_child;
           fi
         fi
       }
 
-      if existing_node_index >= 0; then
+      if existing_node_index >= 0 do
         val BuildNode existing_leaf = self.nodes.get(existing_node_index);
-        if existing_leaf.endpoint_index >= 0; then
+        if existing_leaf.endpoint_index >= 0 do
           val BuildEndpoint existing_endpoint = self.endpoints.get(existing_leaf.endpoint_index);
-          if existing_endpoint.template() neq pattern.template(); then
+          if existing_endpoint.template() neq pattern.template() do
             return Err("same route shape registered with a different canonical template");
           fi
-          if existing_endpoint.find_method(method_value) >= 0; then
+          if existing_endpoint.find_method(method_value) >= 0 do
             return Err("duplicate method for route");
           fi
         fi
@@ -507,35 +535,34 @@ define module http_routing as
       self.ensure_root();
       let int node_index = 0;
 
-      for (let int segment_index = 0; segment_index < pattern.size(); segment_index = segment_index + 1) {
+      for (let int segment_index = 0; segment_index < pattern.size(); set segment_index <- segment_index + 1) {
         val PathSegment segment = pattern.segment_at(segment_index);
-        node_index = self.advance(node_index, segment);
-        if node_index == -1; then
+        set node_index <- self.advance(node_index, segment);
+        if node_index == -1 do
           return Err("conflicting parameter name at the same route position");
         fi
-        if node_index == -2; then
+        if node_index == -2 do
           return Err("conflicting wildcard name at the same route position");
         fi
       }
 
-      let mut BuildNode leaf = self.nodes.get(node_index);
-
-      if leaf.endpoint_index < 0; then
+      let int endpoint_index = self.nodes[node_index].endpoint_index;
+      if endpoint_index < 0 do
         self.endpoints.add(new BuildEndpoint(pattern.copy()));
-        leaf.endpoint_index = self.endpoints.size - 1;
+        set endpoint_index <- self.endpoints.size - 1;
+        val leaf = borrow! mut self.nodes[node_index];
+        set leaf.endpoint_index <- endpoint_index;
       else
-        val BuildEndpoint existing_endpoint = self.endpoints.get(leaf.endpoint_index);
-        if existing_endpoint.template() neq pattern.template(); then
+        if self.endpoints[endpoint_index].template() neq pattern.template() do
           return Err("same route shape registered with a different canonical template");
         fi
       fi
 
-      let mut BuildEndpoint endpoint = self.endpoints.get(leaf.endpoint_index);
-
-      if endpoint.find_method(method_value) >= 0; then
+      if self.endpoints[endpoint_index].find_method(method_value) >= 0 do
         return Err("duplicate method for route");
       fi
 
+      val endpoint = borrow! mut self.endpoints[endpoint_index];
       endpoint.add_target(new RouteTarget(
         method_value,
         handler_id,
@@ -546,12 +573,12 @@ define module http_routing as
       return Ok(true);
     }
 
-    pub get(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub get(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("GET", pattern, handler_id);
     }
 
     pub get(mut self)(
-      PathPattern pattern,
+      borrow! PathPattern pattern,
       int handler_id,
       int pipeline_id,
       int contract_id,
@@ -560,12 +587,12 @@ define module http_routing as
       return self.route("GET", pattern, handler_id, pipeline_id, contract_id, operation_id);
     }
 
-    pub post(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub post(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("POST", pattern, handler_id);
     }
 
     pub post(mut self)(
-      PathPattern pattern,
+      borrow! PathPattern pattern,
       int handler_id,
       int pipeline_id,
       int contract_id,
@@ -574,41 +601,41 @@ define module http_routing as
       return self.route("POST", pattern, handler_id, pipeline_id, contract_id, operation_id);
     }
 
-    pub put(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub put(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("PUT", pattern, handler_id);
     }
 
-    pub patch(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub patch(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("PATCH", pattern, handler_id);
     }
 
-    pub delete(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub delete(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("DELETE", pattern, handler_id);
     }
 
-    pub head(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub head(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("HEAD", pattern, handler_id);
     }
 
-    pub options(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub options(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("OPTIONS", pattern, handler_id);
     }
 
-    pub any(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub any(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("*", pattern, handler_id);
     }
 
     pub build(mut self)() -> Router {
       self.ensure_root();
 
-      let mut Array<int> node_static_start = new Array<int>();
-      let mut Array<int> node_static_count = new Array<int>();
-      let mut Array<int> node_param_child = new Array<int>();
-      let mut Array<int> node_wildcard_child = new Array<int>();
-      let mut Array<int> node_endpoint = new Array<int>();
-      let mut Array<String> static_literals = new Array<String>();
-      let mut Array<int> static_children = new Array<int>();
-      let mut Array<Endpoint> frozen_endpoints = new Array<Endpoint>();
+      val Array<int> node_static_start = new Array<int>();
+      val Array<int> node_static_count = new Array<int>();
+      val Array<int> node_param_child = new Array<int>();
+      val Array<int> node_wildcard_child = new Array<int>();
+      val Array<int> node_endpoint = new Array<int>();
+      val Array<String> static_literals = new Array<String>();
+      val Array<int> static_children = new Array<int>();
+      val Array<Endpoint> frozen_endpoints = new Array<Endpoint>();
 
       for (const node of self.nodes) {
         node_static_start.add(static_literals.size);
@@ -617,7 +644,7 @@ define module http_routing as
         node_wildcard_child.add(node.wildcard_child);
         node_endpoint.add(node.endpoint_index);
 
-        for (let int index = 0; index < node.static_names.size; index = index + 1) {
+        for (let int index = 0; index < node.static_names.size; set index <- index + 1) {
           static_literals.add(node.static_names.get(index));
           static_children.add(node.static_children.get(index));
         }
@@ -628,24 +655,24 @@ define module http_routing as
       }
 
       return new Router(
-        node_static_start,
-        node_static_count,
-        node_param_child,
-        node_wildcard_child,
-        node_endpoint,
-        static_literals,
-        static_children,
-        frozen_endpoints,
+        take! node_static_start,
+        take! node_static_count,
+        take! node_param_child,
+        take! node_wildcard_child,
+        take! node_endpoint,
+        take! static_literals,
+        take! static_children,
+        take! frozen_endpoints,
         self.automatic_head_value,
         self.automatic_options_value,
         self.max_segments_value,
         self.max_match_steps_value,
-        new RouterGenerationWitness(0)
+        share! new RouterGenerationWitness()
       );
     }
   end
 
-  define class Router as
+  pub define class Router as
     val Array<int> node_static_start;
     val Array<int> node_static_count;
     val Array<int> node_param_child;
@@ -658,30 +685,16 @@ define module http_routing as
     val bool automatic_options_value;
     val int max_segments_value;
     val int max_match_steps_value;
-    val RouterGenerationWitness generation_witness;
+    val Shared<RouterGenerationWitness> generation_witness;
 
-    canonical_method(String method_value) -> bool {
-      if method_value eq ""; then return false; fi
-      let String remaining = method_value;
-      for (const allowed of arr[
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-        "!", "#", "$", "%", "&", "'", "*", "+", "-", ".", "^", "_",
-        "`", "|", "~"
-      ]) {
-        remaining = remaining.replace_literal(allowed, "");
-      }
-      return remaining eq "";
-    }
 
     static_child(int node_index, String segment) -> int {
       val int start = self.node_static_start.get(node_index);
       val int count = self.node_static_count.get(node_index);
 
-      for (let int offset = 0; offset < count; offset = offset + 1) {
+      for (let int offset = 0; offset < count; set offset <- offset + 1) {
         val int edge_index = start + offset;
-        if self.static_literals.get(edge_index) eq segment; then
+        if self.static_literals.get(edge_index) eq segment do
           return self.static_children.get(edge_index);
         fi
       }
@@ -692,22 +705,22 @@ define module http_routing as
     match_node(
       int node_index,
       int segment_index,
-      RequestPath request_path_value,
+      borrow! RequestPath request_path_value,
       mut SearchBudget budget
     ) -> int {
-      if budget.remaining <= 0; then
+      if budget.remaining <= 0 do
         return -2;
       fi
-      budget.remaining = budget.remaining - 1;
+      set budget.remaining <- budget.remaining - 1;
 
-      if segment_index == request_path_value.size(); then
+      if segment_index == request_path_value.size() do
         val int endpoint_index = self.node_endpoint.get(node_index);
-        if endpoint_index >= 0; then
+        if endpoint_index >= 0 do
           return endpoint_index;
         fi
 
         val int empty_wildcard = self.node_wildcard_child.get(node_index);
-        if empty_wildcard >= 0; then
+        if empty_wildcard >= 0 do
           return self.match_node(empty_wildcard, segment_index, request_path_value, budget);
         fi
 
@@ -717,14 +730,14 @@ define module http_routing as
       val String current_segment = request_path_value.segment_at(segment_index);
 
       val int literal_child = self.static_child(node_index, current_segment);
-      if literal_child >= 0; then
+      if literal_child >= 0 do
         val int literal_match = self.match_node(
           literal_child,
           segment_index + 1,
           request_path_value,
           budget
         );
-        if literal_match != -1; then
+        if literal_match != -1 do
           return literal_match;
         fi
       fi
@@ -732,20 +745,20 @@ define module http_routing as
       val int parameter_child = self.node_param_child.get(node_index);
       // Named parameters are nonempty. Do not let a blank decoded segment
       // silently select a protected resource or an authorization fallback.
-      if parameter_child >= 0 && current_segment neq ""; then
+      if parameter_child >= 0 && current_segment neq "" do
         val int parameter_match = self.match_node(
           parameter_child,
           segment_index + 1,
           request_path_value,
           budget
         );
-        if parameter_match != -1; then
+        if parameter_match != -1 do
           return parameter_match;
         fi
       fi
 
       val int wildcard_child = self.node_wildcard_child.get(node_index);
-      if wildcard_child >= 0; then
+      if wildcard_child >= 0 do
         return self.match_node(
           wildcard_child,
           request_path_value.size(),
@@ -757,22 +770,22 @@ define module http_routing as
       return -1;
     }
 
-    target_for_method(Endpoint endpoint, String method_value) -> int {
-      for (let int index = 0; index < endpoint.target_count(); index = index + 1) {
-        if endpoint.target_at(index).method eq method_value; then
+    target_for_method(borrow! Endpoint endpoint, String method_value) -> int {
+      for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
+        if endpoint.method_at(index) eq method_value do
           return index;
         fi
       }
 
-      for (let int index = 0; index < endpoint.target_count(); index = index + 1) {
-        if endpoint.target_at(index).method eq "*"; then
+      for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
+        if endpoint.method_at(index) eq "*" do
           return index;
         fi
       }
 
-      if method_value eq "HEAD" && self.automatic_head_value; then
-        for (let int index = 0; index < endpoint.target_count(); index = index + 1) {
-          if endpoint.target_at(index).method eq "GET"; then
+      if method_value eq "HEAD" && self.automatic_head_value do
+        for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
+          if endpoint.method_at(index) eq "GET" do
             return index;
           fi
         }
@@ -781,40 +794,40 @@ define module http_routing as
       return -1;
     }
 
-    has_method(Endpoint endpoint, String method_value) -> bool {
-      for (let int index = 0; index < endpoint.target_count(); index = index + 1) {
-        if endpoint.target_at(index).method eq method_value; then
+    has_method(borrow! Endpoint endpoint, String method_value) -> bool {
+      for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
+        if endpoint.method_at(index) eq method_value do
           return true;
         fi
       }
       return false;
     }
 
-    pub resolve(String method_value, RequestPath request_path_value) -> Decision {
-      if request_path_value.size() > self.max_segments_value; then
-        return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), self.generation_witness);
+    pub resolve(String method_value, borrow! RequestPath request_path_value) -> Decision {
+      if request_path_value.size() > self.max_segments_value do
+        return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
       fi
 
       // Reject malformed method tokens before trie lookup, including any(*) routes.
-      if !self.canonical_method(method_value); then
-        return new Decision(5, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), self.generation_witness);
+      if !canonical_method(method_value) do
+        return new Decision(5, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
       fi
 
-      let mut SearchBudget budget = new SearchBudget(self.max_match_steps_value);
-      val int endpoint_index = self.match_node(0, 0, request_path_value, mut budget);
+      val SearchBudget budget = new SearchBudget(self.max_match_steps_value);
+      val int endpoint_index = self.match_node(0, 0, request_path_value, borrow! budget);
 
-      if endpoint_index == -2; then
-        return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), self.generation_witness);
+      if endpoint_index == -2 do
+        return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
       fi
 
-      if endpoint_index < 0; then
-        return new Decision(1, -1, -1, -1, -1, -1, "", "", false, request_path_value.copy(), self.generation_witness);
+      if endpoint_index < 0 do
+        return new Decision(1, -1, -1, -1, -1, -1, "", "", false, request_path_value.copy(), share! self.generation_witness);
       fi
 
       val Endpoint endpoint = self.endpoints.get(endpoint_index);
       val int target_index = self.target_for_method(endpoint, method_value);
 
-      if target_index >= 0; then
+      if target_index >= 0 do
         val RouteTarget target = endpoint.target_at(target_index);
         return new Decision(
           0,
@@ -826,11 +839,11 @@ define module http_routing as
           target.operation_id,
           endpoint.template(),
           method_value eq "HEAD",
-          request_path_value.copy(), self.generation_witness
+          request_path_value.copy(), share! self.generation_witness
         );
       fi
 
-      if method_value eq "OPTIONS" && self.automatic_options_value; then
+      if method_value eq "OPTIONS" && self.automatic_options_value do
         return new Decision(
           3,
           endpoint_index,
@@ -841,7 +854,7 @@ define module http_routing as
           "",
           endpoint.template(),
           false,
-          request_path_value.copy(), self.generation_witness
+          request_path_value.copy(), share! self.generation_witness
         );
       fi
 
@@ -855,7 +868,7 @@ define module http_routing as
         "",
         endpoint.template(),
         false,
-        request_path_value.copy(), self.generation_witness
+        request_path_value.copy(), share! self.generation_witness
       );
     }
 
@@ -866,76 +879,76 @@ define module http_routing as
     // same segment shape. Check the request snapshot against this endpoint
     // before permitting capture or Allow inspection; do not trust a foreign
     // Decision's public endpoint index or route_template as authority.
-    decision_path_matches(Endpoint endpoint, RequestPath path_value) -> bool {
+    decision_path_matches(borrow! Endpoint endpoint, borrow! RequestPath path_value) -> bool {
       val PathPattern pattern = endpoint.pattern();
-      if path_value.size() > self.max_segments_value; then
+      if path_value.size() > self.max_segments_value do
         return false;
       fi
-      for (let int index = 0; index < pattern.size(); index = index + 1) {
+      for (let int index = 0; index < pattern.size(); set index <- index + 1) {
         val PathSegment segment = pattern.segment_at(index);
-        if segment.kind == 2; then
+        if segment.kind == 2 do
           return index == pattern.size() - 1;
         fi
-        if index >= path_value.size(); then
+        if index >= path_value.size() do
           return false;
         fi
         val String actual = path_value.segment_at(index);
-        if segment.kind == 0 && actual neq segment.value; then
+        if segment.kind == 0 && actual neq segment.value do
           return false;
         fi
-        if segment.kind == 1 && actual eq ""; then
+        if segment.kind == 1 && actual eq "" do
           return false;
         fi
       }
       return path_value.size() == pattern.size();
     }
 
-    decision_endpoint(Decision decision) -> int {
+    decision_endpoint(borrow! Decision decision) -> int {
       // Reject foreign or replacement snapshots before inspecting public IDs.
-      if !decision.from_generation(self.generation_witness); then
+      if !decision.from_generation(borrow! self.generation_witness) do
         return -1;
       fi
-      if decision.endpoint_index < 0 || decision.endpoint_index >= self.endpoints.size; then
+      if decision.endpoint_index < 0 || decision.endpoint_index >= self.endpoints.size do
         return -1;
       fi
       val Endpoint endpoint = self.endpoints.get(decision.endpoint_index);
-      if decision.route_template neq endpoint.template(); then
+      if decision.route_template neq endpoint.template() do
         return -1;
       fi
       val RequestPath verified_path = decision.path();
-      if !self.decision_path_matches(endpoint, verified_path); then
+      if !self.decision_path_matches(endpoint, verified_path) do
         return -1;
       fi
       // A plausible path shape is not enough when this table contains a
       // more-specific literal or a different winning route. Re-run the
       // immutable path lookup under this router's search budget and require
       // the same winner; a decision never selects its own endpoint.
-      let mut SearchBudget replay_budget = new SearchBudget(self.max_match_steps_value);
+      val SearchBudget replay_budget = new SearchBudget(self.max_match_steps_value);
       val int winner = self.match_node(
-        0, 0, verified_path, mut replay_budget
+        0, 0, verified_path, borrow! replay_budget
       );
-      if winner != decision.endpoint_index; then
+      if winner != decision.endpoint_index do
         return -1;
       fi
-      if decision.kind == 0; then
-        if decision.target_index < 0 || decision.target_index >= endpoint.target_count(); then
+      if decision.kind == 0 do
+        if decision.target_index < 0 || decision.target_index >= endpoint.target_count() do
           return -1;
         fi
         val RouteTarget target = endpoint.target_at(decision.target_index);
         if target.handler_id != decision.handler_id
           || target.pipeline_id != decision.pipeline_id
           || target.contract_id != decision.contract_id
-          || target.operation_id neq decision.operation_id; then
+          || target.operation_id neq decision.operation_id do
           return -1;
         fi
-      elif decision.kind == 2 || decision.kind == 3; then
+      elif decision.kind == 2 || decision.kind == 3 do
         // 405 and automatic-OPTIONS are metadata-only decisions. They must
         // never carry a route target, handler, pipeline or body-suppression
         // flag. Defend against contradictory Decision metadata even when its
         // snapshot witness is valid.
         if decision.target_index != -1 || decision.handler_id != -1
           || decision.pipeline_id != -1 || decision.contract_id != -1
-          || decision.operation_id neq "" || decision.suppress_body; then
+          || decision.operation_id neq "" || decision.suppress_body do
           return -1;
         fi
       else
@@ -944,90 +957,91 @@ define module http_routing as
       return decision.endpoint_index;
     }
 
-    pub capture(Decision decision, String name) -> Option<PathCapture> {
+    pub capture(borrow! Decision decision, String name) -> Option<PathCapture> {
       let int accepted_index = self.decision_endpoint(decision);
-      if accepted_index < 0; then
+      if accepted_index < 0 do
         return None;
       fi
 
       val Endpoint endpoint = self.endpoints.get(accepted_index);
+      // Both getters return owned copies. Take each snapshot once, outside
+      // the segment loop.
+      val PathPattern pattern = endpoint.pattern();
       let int request_index = 0;
 
-      for (let int pattern_index = 0; pattern_index < endpoint.pattern().size(); pattern_index = pattern_index + 1) {
-        val PathSegment segment = endpoint.pattern().segment_at(pattern_index);
+      for (let int pattern_index = 0; pattern_index < pattern.size(); set pattern_index <- pattern_index + 1) {
+        val PathSegment segment = pattern.segment_at(pattern_index);
 
-        if segment.kind == 0; then
-          request_index = request_index + 1;
-        elif segment.kind == 1; then
-          if segment.value eq name; then
+        if segment.kind == 0 do
+          set request_index <- request_index + 1;
+        elif segment.kind == 1 do
+          if segment.value eq name do
             return Some(new PathCapture(decision.path(), request_index, 1));
           fi
-          request_index = request_index + 1;
+          set request_index <- request_index + 1;
         else
-          if segment.value eq name; then
-            return Some(new PathCapture(
-              decision.path(),
-              request_index,
-              decision.path().size() - request_index
-            ));
+          if segment.value eq name do
+            val RequestPath captured_path = decision.path();
+            val int captured_count = captured_path.size() - request_index;
+            return Some(new PathCapture(take! captured_path, request_index, captured_count));
           fi
-          request_index = decision.path().size();
+          // A wildcard is always the final segment, so no index is needed.
         fi
       }
 
       return None;
     }
 
-    pub capture_one(Decision decision, String name) -> Option<String> {
+    pub capture_one(borrow! Decision decision, String name) -> Option<String> {
       val Option<PathCapture> captured = self.capture(decision, name);
-      if captured.is_none(); then
+      if captured.is_none() do
         return None;
       fi
       return captured.unwrap().one();
     }
 
-    pub allow_count(Decision decision) -> int {
+    pub allow_count(borrow! Decision decision) -> int {
       let int accepted_index = self.decision_endpoint(decision);
-      if accepted_index < 0; then
+      if accepted_index < 0 do
         return 0;
       fi
 
       val Endpoint endpoint = self.endpoints.get(accepted_index);
       let int count = endpoint.target_count();
 
-      if self.automatic_head_value && self.has_method(endpoint, "GET") && !self.has_method(endpoint, "HEAD"); then
-        count = count + 1;
+      if self.automatic_head_value && self.has_method(endpoint, "GET") && !self.has_method(endpoint, "HEAD") do
+        set count <- count + 1;
       fi
 
-      if self.automatic_options_value && !self.has_method(endpoint, "OPTIONS"); then
-        count = count + 1;
+      if self.automatic_options_value && !self.has_method(endpoint, "OPTIONS") do
+        set count <- count + 1;
       fi
 
       return count;
     }
 
-    pub allow_method_at(Decision decision, int requested_index) -> Option<String> {
+    pub allow_method_at(borrow! Decision decision, int requested_index) -> Option<String> {
       let int accepted_index = self.decision_endpoint(decision);
-      if accepted_index < 0 || requested_index < 0; then
+      if accepted_index < 0 || requested_index < 0 do
         return None;
       fi
 
       val Endpoint endpoint = self.endpoints.get(accepted_index);
-      if requested_index < endpoint.target_count(); then
-        return Some(endpoint.target_at(requested_index).method);
+      if requested_index < endpoint.target_count() do
+        return Some(endpoint.method_at(requested_index));
       fi
 
       let int synthetic_index = endpoint.target_count();
 
-      if self.automatic_head_value && self.has_method(endpoint, "GET") && !self.has_method(endpoint, "HEAD"); then
-        if requested_index == synthetic_index; then
+      if self.automatic_head_value && self.has_method(endpoint, "GET") && !self.has_method(endpoint, "HEAD") do
+        if requested_index == synthetic_index do
           return Some("HEAD");
         fi
-        synthetic_index = synthetic_index + 1;
+        set synthetic_index <- synthetic_index + 1;
       fi
 
-      if self.automatic_options_value && !self.has_method(endpoint, "OPTIONS"); then
-        if requested_index == synthetic_index; then
+      if self.automatic_options_value && !self.has_method(endpoint, "OPTIONS") do
+        if requested_index == synthetic_index do
           return Some("OPTIONS");
         fi
       fi
@@ -1053,11 +1067,11 @@ define module http_routing as
   }
 
   pub fnc path(String canonical_template, Array<PathSegment> segments) -> PathPattern {
-    let mut Array<PathSegment> copied = new Array<PathSegment>();
+    val Array<PathSegment> copied = new Array<PathSegment>();
     for (const segment of segments) {
       copied.add(new PathSegment(segment.kind, segment.value));
     }
-    return new PathPattern(canonical_template, copied);
+    return new PathPattern(canonical_template, take! copied);
   }
 
   pub fnc root() -> PathPattern {
@@ -1067,11 +1081,11 @@ define module http_routing as
   // Only for already decoded segments. Reject traversal tokens without
   // collapsing trailing empties, re-splitting decoded slashes or double decoding.
   pub fnc request_path_checked(Array<String> segments) -> Result<RequestPath, String> {
-    if segments.size > 128; then
+    if segments.size > 128 do
       return Err("decoded segment count exceeds hard cap of 128");
     fi
     for (const segment of segments) {
-      if segment eq "." || segment eq ".."; then
+      if segment eq "." || segment eq ".." do
         return Err("decoded dot segment rejected");
       fi
     }
@@ -1079,11 +1093,11 @@ define module http_routing as
   }
 
   pub fnc request_path(Array<String> segments) -> RequestPath {
-    let mut Array<String> copied = new Array<String>();
+    val Array<String> copied = new Array<String>();
     for (const segment of segments) {
       copied.add(segment);
     }
-    return new RequestPath(copied);
+    return new RequestPath(take! copied);
   }
 
   pub fnc builder() -> RouterBuilder {

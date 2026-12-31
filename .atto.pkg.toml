@@ -1,13 +1,16 @@
-schema_version = "1"
-
-[project]
-name = "oreslang-http-routing"
+[package]
+name = "@atto-lang.http.routing"
 version = "0.1.0"
-root = "."
 
 [source]
 roots = ["src", "tests"]
 import_paths = []
+
+[namespaces]
+routing = "src/http_routing.atto"
+
+[exports]
+routing = "routing"
 
 [entrypoints]
 main = "tests/router_semantics.atto"

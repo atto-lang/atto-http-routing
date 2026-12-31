@@ -18,6 +18,25 @@ Routing semantics, handler integration, HTTP actor compatibility, and request li
 - Explicitly specify error, cancellation, concurrency, and resource-lifecycle behavior where applicable.
 - Document supported compiler backends, host restrictions, wire formats, and compatibility constraints.
 
+## Package use
+
+Declare the local package as a dependency in the consuming application's `.atto.pkg.toml`.
+
+```toml
+[dependencies]
+"@atto-lang.http.routing" = { path = "dependencies/http-routing" }
+```
+
+Import the router's public module through its declared package export.
+
+```atto
+import module http_routing from pkg "@atto-lang.http.routing/routing";
+```
+
+A builder is a stable writable owner. Declare it with `val builder = http_routing.builder();`, then register routes and build the immutable router. Local `val` is the current fixed-binding writable-owner spelling under the [December 14 spec amendment](https://github.com/atto-lang/atto-spec/blob/main/spec/27-implicit-const-and-const-mut.md).
+
+The route matcher uses the core and allocator-enabled prelude (`Array`, `String`, `Option`, and `Result`). It needs no hosted socket, filesystem, process, or actor-service import. Retain a route pattern or a decision by passing an explicit `borrow!` loan when reusing it. Each built router holds an immutable `Shared<RouterGenerationWitness>` identity, and each decision retains that same snapshot identity through `share!`. A new build creates a distinct identity even when its route contents are equal. The generation witness is private to the router package.
+
 ## Development and verification
 
 Use the source tree and CI for verified build/test commands. Tests should cover positive cases, invalid inputs, lifecycle behavior, and cross-backend interoperability where relevant.
