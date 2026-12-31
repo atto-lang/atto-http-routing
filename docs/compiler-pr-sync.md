@@ -1,8 +1,16 @@
 # Compiler PR compatibility checkpoint — 2026-10-06
 
-## Sealed-state/frame integration checkpoint — 2026-11-10
+## Checked borrowing checkpoint — 2026-12-31
 
-`SOURCE_REF` now pins `e6098659c2e1641564bb5835b4dbb92a6a00b1a8`, the
+`SOURCE_REF` now pins `f92dae72440e47e407c54f4992c5b6dfca084561` from
+[Java #4021](https://github.com/atto-lang/atto-source.java/pull/4021), the commit
+Spin pins. The previous pin `9f9544e5` rejects this package's ownership syntax and
+ran none of the 29 router goldens. This is an unmerged compiler snapshot, not a
+claim that its features are on `main`.
+
+## Sealed-state/frame integration checkpoint — 2026-11-10 (superseded)
+
+`SOURCE_REF` then pinned `e6098659c2e1641564bb5835b4dbb92a6a00b1a8`, the
 current-main sealed-state/actor-frame integration with execution-scope guards in
 [Java PR #2796](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/2796).
 It preserves #2781/#2747 ancestry, passes 306 focused tests plus four updated
