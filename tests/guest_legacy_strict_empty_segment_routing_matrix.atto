@@ -9,9 +9,9 @@ pub routine main() -> void {
     http_routing.literal("p"),
     http_routing.literal("")
   ));
-  stdio.println(builder.get(borrow! root, 10).is_ok());
-  stdio.println(builder.get(borrow! one, 11).is_ok());
-  stdio.println(builder.get(borrow! trailing, 12).is_ok());
+  stdio.println(builder.get(root, 10).is_ok());
+  stdio.println(builder.get(one, 11).is_ok());
+  stdio.println(builder.get(trailing, 12).is_ok());
   val router = builder.build();
   stdio.println(router.route_count() == 3);
   val Array<String> no_segments = new Array<String>();
@@ -26,6 +26,6 @@ pub routine main() -> void {
   stdio.println(trailing_head.suppress_body);
   val wrong = router.resolve("POST", http_routing.request_path(Array.of("p","")));
   stdio.println(wrong.is_method_not_allowed());
-  stdio.println(router.allow_count(borrow! wrong) == 3);
+  stdio.println(router.allow_count(wrong) == 3);
   return;
 }

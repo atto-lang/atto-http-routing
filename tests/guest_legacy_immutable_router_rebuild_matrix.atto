@@ -5,13 +5,13 @@ pub routine main() -> void {
   val builder = http_routing.builder();
   val first = http_routing.path("/first", Array.of(http_routing.literal("first")));
   val second = http_routing.path("/second", Array.of(http_routing.literal("second")));
-  stdio.println(builder.get(borrow! first, 10).is_ok());
+  stdio.println(builder.get(first, 10).is_ok());
   val original = builder.build();
   stdio.println(original.route_count() == 1);
   stdio.println(original.resolve("GET", http_routing.request_path(Array.of("first"))).handler_id == 10);
 
-  stdio.println(builder.post(borrow! first, 20).is_ok());
-  stdio.println(builder.get(borrow! second, 30).is_ok());
+  stdio.println(builder.post(first, 20).is_ok());
+  stdio.println(builder.get(second, 30).is_ok());
   val revised = builder.build();
 
   stdio.println(original.route_count() == 1);
@@ -21,7 +21,7 @@ pub routine main() -> void {
   stdio.println(revised.resolve("POST", http_routing.request_path(Array.of("first"))).handler_id == 20);
   stdio.println(revised.resolve("GET", http_routing.request_path(Array.of("second"))).handler_id == 30);
   val old_rejection = original.resolve("POST", http_routing.request_path(Array.of("first")));
-  stdio.println(original.allow_count(borrow! old_rejection) == 3);
+  stdio.println(original.allow_count(old_rejection) == 3);
   stdio.println(revised.route_count() == 2);
   stdio.println(original.resolve("HEAD", http_routing.request_path(Array.of("first"))).suppress_body);
   return;

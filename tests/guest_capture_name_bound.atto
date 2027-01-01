@@ -15,10 +15,10 @@ pub routine main() -> void {
   val wildcard = http_routing.path("/wild/*capture", Array.of(
     http_routing.literal("wild"), http_routing.wildcard(max_name + "m")
   ));
-  stdio.println(builder.get(borrow! accepted, 1).is_ok());
-  stdio.println(builder.get(borrow! too_long, 2).is_err());
-  stdio.println(builder.get(borrow! unicode, 3).is_err());
-  stdio.println(builder.get(borrow! wildcard, 4).is_err());
+  stdio.println(builder.get(accepted, 1).is_ok());
+  stdio.println(builder.get(too_long, 2).is_err());
+  stdio.println(builder.get(unicode, 3).is_err());
+  stdio.println(builder.get(wildcard, 4).is_err());
   stdio.println(builder.build().route_count() == 1);
   return;
 }

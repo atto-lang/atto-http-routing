@@ -1,8 +1,16 @@
 # Compiler PR compatibility checkpoint — 2026-10-06
 
-## Checked borrowing checkpoint — 2026-12-31
+## Signature checkpoint — 2027-01-01
 
-`SOURCE_REF` now pins `f92dae72440e47e407c54f4992c5b6dfca084561` from
+`SOURCE_REF` now pins `d072433f458d38038f0bdb77220b7920fb5abb25`, which is on the
+Java compiler's `main`. Since
+[Java #4216](https://github.com/atto-lang/atto-source.java/pull/4216), a parameter
+cannot have an ownership operator such as `borrow!` or `take!`. All 29 router
+goldens pass with that rule.
+
+## Checked borrowing checkpoint — 2026-12-31 (superseded)
+
+`SOURCE_REF` then pinned `f92dae72440e47e407c54f4992c5b6dfca084561` from
 [Java #4021](https://github.com/atto-lang/atto-source.java/pull/4021), the commit
 Spin pins. The previous pin `9f9544e5` rejects this package's ownership syntax and
 ran none of the 29 router goldens. This is an unmerged compiler snapshot, not a
