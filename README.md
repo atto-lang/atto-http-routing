@@ -35,7 +35,7 @@ import module http_routing from pkg "@atto-lang.http.routing/routing";
 
 A builder is a stable writable owner. Declare it with `val builder = http_routing.builder();`, then register routes and build the immutable router. Local `val` is the current fixed-binding writable-owner spelling under the [December 14 spec amendment](https://github.com/atto-lang/atto-spec/blob/main/spec/27-implicit-const-and-const-mut.md).
 
-The route matcher uses the core and allocator-enabled prelude (`Array`, `String`, `Option`, and `Result`). It needs no hosted socket, filesystem, process, or actor-service import. Retain a route pattern or a decision by passing an explicit `borrow!` loan when reusing it. Each built router holds an immutable `Shared<RouterGenerationWitness>` identity, and each decision retains that same snapshot identity through `share!`. A new build creates a distinct identity even when its route contents are equal. The generation witness is private to the router package.
+The route matcher uses the core and allocator-enabled prelude (`Array`, `String`, `Option`, and `Result`). It needs no hosted socket, filesystem, process, or actor-service import. Passing a route pattern or a decision lends it, so you can use it again without writing `borrow!`. Each built router holds an immutable `Shared<RouterGenerationWitness>` identity, and each decision retains that same snapshot identity through `share!`. A new build creates a distinct identity even when its route contents are equal. The generation witness is private to the router package.
 
 ## Development and verification
 

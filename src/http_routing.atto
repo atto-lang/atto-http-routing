@@ -121,7 +121,7 @@ define pub module http_routing as
 
     // The caller supplies the canonical combined route template. Segment
     // composition preserves the already-decoded capture and literal metadata.
-    pub concat(String combined_template, borrow! PathPattern suffix) -> PathPattern {
+    pub concat(String combined_template, PathPattern suffix) -> PathPattern {
       val Array<PathSegment> combined = new Array<PathSegment>();
 
       for (const segment of self.segments_value) {
@@ -276,7 +276,7 @@ define pub module http_routing as
     // It is `pub` only because Router is a different class; the witness type is
     // not exported and no public member returns one, so callers cannot supply
     // the argument. They use Router's capture and Allow methods instead.
-    pub from_generation(borrow! Shared<RouterGenerationWitness> expected) -> bool {
+    pub from_generation(Shared<RouterGenerationWitness> expected) -> bool {
       return self.generation_witness is expected;
     }
   end
@@ -330,7 +330,7 @@ define pub module http_routing as
       return -1;
     }
 
-    pub add_target(mut self)(take! RouteTarget target): void {
+    pub add_target(mut self)(rebind RouteTarget target): void {
       self.targets_value.add(take! target);
       return;
     }
@@ -414,7 +414,7 @@ define pub module http_routing as
     // Returns the child node for one pattern segment, creating it when
     // absent: -1 for a conflicting parameter name, -2 for a conflicting
     // wildcard name at the same position.
-    advance(mut self)(int node_index, borrow! PathSegment segment) -> int {
+    advance(mut self)(int node_index, PathSegment segment) -> int {
       // Read only the index before growing nodes. A growth may relocate the
       // backing array, so acquire the exclusive element loan after growth.
       if segment.kind == 0 do
@@ -456,7 +456,7 @@ define pub module http_routing as
 
     pub route(mut self)(
       String method_value,
-      borrow! PathPattern pattern,
+      PathPattern pattern,
       int handler_id
     ) -> Result<bool, String> {
       return self.route(method_value, pattern, handler_id, -1, -1, "");
@@ -464,7 +464,7 @@ define pub module http_routing as
 
     pub route(mut self)(
       String method_value,
-      borrow! PathPattern pattern,
+      PathPattern pattern,
       int handler_id,
       int pipeline_id,
       int contract_id,
@@ -573,12 +573,12 @@ define pub module http_routing as
       return Ok(true);
     }
 
-    pub get(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub get(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("GET", pattern, handler_id);
     }
 
     pub get(mut self)(
-      borrow! PathPattern pattern,
+      PathPattern pattern,
       int handler_id,
       int pipeline_id,
       int contract_id,
@@ -587,12 +587,12 @@ define pub module http_routing as
       return self.route("GET", pattern, handler_id, pipeline_id, contract_id, operation_id);
     }
 
-    pub post(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub post(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("POST", pattern, handler_id);
     }
 
     pub post(mut self)(
-      borrow! PathPattern pattern,
+      PathPattern pattern,
       int handler_id,
       int pipeline_id,
       int contract_id,
@@ -601,27 +601,27 @@ define pub module http_routing as
       return self.route("POST", pattern, handler_id, pipeline_id, contract_id, operation_id);
     }
 
-    pub put(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub put(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("PUT", pattern, handler_id);
     }
 
-    pub patch(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub patch(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("PATCH", pattern, handler_id);
     }
 
-    pub delete(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub delete(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("DELETE", pattern, handler_id);
     }
 
-    pub head(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub head(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("HEAD", pattern, handler_id);
     }
 
-    pub options(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub options(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("OPTIONS", pattern, handler_id);
     }
 
-    pub any(mut self)(borrow! PathPattern pattern, int handler_id) -> Result<bool, String> {
+    pub any(mut self)(PathPattern pattern, int handler_id) -> Result<bool, String> {
       return self.route("*", pattern, handler_id);
     }
 
@@ -705,7 +705,7 @@ define pub module http_routing as
     match_node(
       int node_index,
       int segment_index,
-      borrow! RequestPath request_path_value,
+      RequestPath request_path_value,
       mut SearchBudget budget
     ) -> int {
       if budget.remaining <= 0 do
@@ -770,7 +770,7 @@ define pub module http_routing as
       return -1;
     }
 
-    target_for_method(borrow! Endpoint endpoint, String method_value) -> int {
+    target_for_method(Endpoint endpoint, String method_value) -> int {
       for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
         if endpoint.method_at(index) eq method_value do
           return index;
@@ -794,7 +794,7 @@ define pub module http_routing as
       return -1;
     }
 
-    has_method(borrow! Endpoint endpoint, String method_value) -> bool {
+    has_method(Endpoint endpoint, String method_value) -> bool {
       for (let int index = 0; index < endpoint.target_count(); set index <- index + 1) {
         if endpoint.method_at(index) eq method_value do
           return true;
@@ -803,7 +803,7 @@ define pub module http_routing as
       return false;
     }
 
-    pub resolve(String method_value, borrow! RequestPath request_path_value) -> Decision {
+    pub resolve(String method_value, RequestPath request_path_value) -> Decision {
       if request_path_value.size() > self.max_segments_value do
         return new Decision(4, -1, -1, -1, -1, -1, "", "", false, new RequestPath(new Array<String>()), share! self.generation_witness);
       fi
@@ -879,7 +879,7 @@ define pub module http_routing as
     // same segment shape. Check the request snapshot against this endpoint
     // before permitting capture or Allow inspection; do not trust a foreign
     // Decision's public endpoint index or route_template as authority.
-    decision_path_matches(borrow! Endpoint endpoint, borrow! RequestPath path_value) -> bool {
+    decision_path_matches(Endpoint endpoint, RequestPath path_value) -> bool {
       val PathPattern pattern = endpoint.pattern();
       if path_value.size() > self.max_segments_value do
         return false;
@@ -903,9 +903,9 @@ define pub module http_routing as
       return path_value.size() == pattern.size();
     }
 
-    decision_endpoint(borrow! Decision decision) -> int {
+    decision_endpoint(Decision decision) -> int {
       // Reject foreign or replacement snapshots before inspecting public IDs.
-      if !decision.from_generation(borrow! self.generation_witness) do
+      if !decision.from_generation(self.generation_witness) do
         return -1;
       fi
       if decision.endpoint_index < 0 || decision.endpoint_index >= self.endpoints.size do
@@ -957,7 +957,7 @@ define pub module http_routing as
       return decision.endpoint_index;
     }
 
-    pub capture(borrow! Decision decision, String name) -> Option<PathCapture> {
+    pub capture(Decision decision, String name) -> Option<PathCapture> {
       let int accepted_index = self.decision_endpoint(decision);
       if accepted_index < 0 do
         return None;
@@ -992,7 +992,7 @@ define pub module http_routing as
       return None;
     }
 
-    pub capture_one(borrow! Decision decision, String name) -> Option<String> {
+    pub capture_one(Decision decision, String name) -> Option<String> {
       val Option<PathCapture> captured = self.capture(decision, name);
       if captured.is_none() do
         return None;
@@ -1000,7 +1000,7 @@ define pub module http_routing as
       return captured.unwrap().one();
     }
 
-    pub allow_count(borrow! Decision decision) -> int {
+    pub allow_count(Decision decision) -> int {
       let int accepted_index = self.decision_endpoint(decision);
       if accepted_index < 0 do
         return 0;
@@ -1020,7 +1020,7 @@ define pub module http_routing as
       return count;
     }
 
-    pub allow_method_at(borrow! Decision decision, int requested_index) -> Option<String> {
+    pub allow_method_at(Decision decision, int requested_index) -> Option<String> {
       let int accepted_index = self.decision_endpoint(decision);
       if accepted_index < 0 || requested_index < 0 do
         return None;

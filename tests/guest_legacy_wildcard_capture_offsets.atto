@@ -7,27 +7,27 @@ pub routine main() -> void {
     http_routing.literal("files"),
     http_routing.wildcard("tail")
   ));
-  stdio.println(builder.get(borrow! pattern, 73).is_ok());
+  stdio.println(builder.get(pattern, 73).is_ok());
   val router = builder.build();
 
   val zero = router.resolve("GET", http_routing.request_path(Array.of("files")));
   stdio.println(zero.is_match());
-  val empty_tail = router.capture(borrow! zero, "tail").unwrap();
+  val empty_tail = router.capture(zero, "tail").unwrap();
   stdio.println(empty_tail.size() == 0);
   stdio.println(empty_tail.at(0).is_none());
   stdio.println(empty_tail.one().is_none());
 
   val multi = router.resolve("GET", http_routing.request_path(Array.of("files", "a", "b")));
   stdio.println(multi.is_match());
-  val tail = router.capture(borrow! multi, "tail").unwrap();
+  val tail = router.capture(multi, "tail").unwrap();
   stdio.println(tail.size() == 2);
   stdio.println(tail.at(0).unwrap() eq "a");
   stdio.println(tail.at(1).unwrap() eq "b");
   stdio.println(tail.at(-1).is_none());
   stdio.println(tail.at(2).is_none());
   stdio.println(tail.one().is_none());
-  stdio.println(router.capture_one(borrow! multi, "tail").is_none());
-  stdio.println(router.capture(borrow! multi, "missing").is_none());
+  stdio.println(router.capture_one(multi, "tail").is_none());
+  stdio.println(router.capture(multi, "missing").is_none());
 
   val head = router.resolve("HEAD", http_routing.request_path(Array.of("files", "a")));
   stdio.println(head.is_match());
