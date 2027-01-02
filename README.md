@@ -62,3 +62,30 @@ This README describes the project's intended role. It does not imply that the li
 AttoLang is the canonical project name; new source, examples and documentation use `.atto` and the `atto-lang` repository organization. This README defines scope, not feature readiness.
 
 **Acceptance:** name exact source SHA/tree, runtime/toolchain, positive and negative checks and execution receipt before claiming support. Host-only tests and empty CI steps do not prove guest execution.
+
+## Native HTTP adapter
+
+Import `native_http` from [src/native_http.atto](src/native_http.atto) alongside
+the router. Build a table once per listener. After the transport reads a
+complete bounded header, call `native_http.dispatch(table, line)` with just
+the request line. This middleware accepts GET and POST over HTTP/1.0 or
+HTTP/1.1 and returns a matched decision or None. It handles a limited
+ASCII path profile for local bodyless commands. It rejects query strings,
+fragments, percent escapes, dot segments and empty segments outside the root.
+Use the core router directly for other transport profiles.
+
+Use `table.capture_one(decision, name)` and `native_http.integer(text, max)`
+to validate a canonical decimal parameter before sending an actor message.
+The caller owns the simulation state and the connection. Write the complete
+`html(body)` or `json(body)` string once and close the connection. For SSE,
+write `stream()` once, then `data(text)` per sample. The data encoder prefixes
+each line so embedded newlines stay inside the same event.
+
+Run [the adapter test](tests/native_dispatch.atto) with the LLVM checkout
+and Clang 22 or later. A successful run prints zero.
+
+```sh
+mkdir -p target
+sh "$LLVM_ROOT/scripts/compile-nominal-aot.sh" "$LLVM_ROOT/nominal-compiler/target/debug/atto-llvm" tests/native_dispatch.atto target/native
+target/native
+```

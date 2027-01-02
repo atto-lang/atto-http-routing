@@ -1,0 +1,23 @@
+import module http_routing from "../src/http_routing.atto";
+import module native_http from "../src/native_http.atto";
+pub fnc main(): int {
+  val b = http_routing.builder();
+  b.get(http_routing.root(), 1).unwrap();
+  b.post(http_routing.path("/move/{x}", Array.of(http_routing.literal("move"), http_routing.param("x"))), 2).unwrap();
+  val r = b.build();
+  if native_http.dispatch(r, "GET / HTTP/1.1").unwrap().handler_id != 1 { return 1; }
+  val d = native_http.dispatch(r, "POST /move/24 HTTP/1.0").unwrap();
+  if d.handler_id != 2 || native_http.integer(r.capture_one(d,"x").unwrap(),24).unwrap() != 24 { return 2; }
+  for (const line of Array.of("GET /move/1 HTTP/1.1","POST /move/.. HTTP/1.1","GET / HTTP/9","POST /move/%20 HTTP/1.0","POST /move/2? HTTP/1.1","GET // HTTP/1.1")) {
+    if native_http.dispatch(r,line).is_some() { return 3; }
+  }
+  for (const n of Array.of("", "00", "25", "-2", "5a", "999999999999999999999")) {
+    if native_http.integer(n,24).is_some() { return 4; }
+  }
+  val event = native_http.data("a\r\nb");
+  if event != "data: a\ndata: b\n\n" { return 5; }
+  if !native_http.html("ok").contains_literal("text/html; charset=utf-8") { return 6; }
+  if !native_http.json("{}").contains_literal("application/json") { return 7; }
+  if !native_http.stream().contains_literal("text/event-stream") { return 8; }
+  return 0;
+}
