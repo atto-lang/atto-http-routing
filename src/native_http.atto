@@ -1,0 +1,64 @@
+import module http_routing from "./http_routing.atto";
+
+// Strict middleware for bodyless endpoints with literal ASCII paths.
+// The transport consumes the headers before passing the first line here.
+define pub module native_http as
+  pub fnc dispatch(http_routing.Router routes, String line): Option<http_routing.Decision> {
+    val parts = line.split_literal(" ");
+    if parts.size != 3 { return None; }
+    if parts[2] != "HTTP/1.1" && parts[2] != "HTTP/1.0" { return None; }
+    if parts[0] != "GET" && parts[0] != "POST" { return None; }
+    val path = parts[1];
+    if !path.starts_with("/") { return None; }
+    val bytes = path.codepoints();
+    if bytes.size > 1024 { return None; }
+    for (const b of bytes) {
+      if b < 33 || b > 126 || b eq 35 || b eq 37 || b eq 63 || b eq 92 { return None; }
+    }
+    val segments = new Array<String>();
+    if path != "/" {
+      val split = path.split_literal("/");
+      for (let i = 1; i < split.size; i++) {
+        if split[i] eq "" { return None; }
+        segments.add(split[i]);
+      }
+    }
+    val checked = http_routing.request_path_checked(segments);
+    if checked.is_err() { return None; }
+    val match_result = routes.resolve(parts[0], checked.unwrap());
+    if !match_result.is_match() { return None; }
+    return Some(take! match_result);
+  }
+
+  // Canonical nonnegative decimal. Bound before accumulating each digit.
+  pub fnc integer(String value, int maximum): Option<int> {
+    val chars = value.codepoints();
+    if maximum < 0 || chars.size eq 0 { return None; }
+    if chars.size > 1 && chars[0] eq 48 { return None; }
+    let int n = 0;
+    for (const c of chars) {
+      val digit = c - 48;
+      if digit < 0 || digit > 9 || digit > maximum { return None; }
+      if n > Integer.div_trunc(maximum - digit, 10) { return None; }
+      n = n * 10 + digit;
+    }
+    return Some(n);
+  }
+
+  fnc ok(String mime): String {
+    return "HTTP/1.1 200 OK\r\nContent-Type: " + mime + "\r\nConnection: close\r\nCache-Control: no-store\r\n";
+  }
+  pub fnc html(String body): String {
+    return ok("text/html; charset=utf-8") + "\r\n" + body;
+  }
+  pub fnc json(String body): String {
+    return ok("application/json") + "\r\n" + body;
+  }
+  pub fnc stream(): String {
+    return ok("text/event-stream") + "\r\n";
+  }
+  pub fnc data(String body): String {
+    val lines = body.replace_literal("\r\n", "\n").replace_literal("\r", "\n");
+    return "data: " + lines.replace_literal("\n", "\ndata: ") + "\n\n";
+  }
+end
